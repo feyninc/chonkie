@@ -15,6 +15,29 @@ impl Default for Overlap {
     }
 }
 
+impl Overlap {
+    pub(crate) fn resolve(self, chunk_size: usize) -> Result<usize> {
+        if chunk_size == 0 {
+            return Err(Error::Config("chunk_size must be at least 1".into()));
+        }
+        let n = match self {
+            Overlap::Tokens(n) => n,
+            Overlap::Fraction(f) if (0.0..1.0).contains(&f) => (f * chunk_size as f64) as usize,
+            Overlap::Fraction(f) => {
+                return Err(Error::Config(format!(
+                    "chunk_overlap fraction {f} is not in [0, 1)"
+                )));
+            }
+        };
+        if n >= chunk_size {
+            return Err(Error::Config(
+                "chunk_overlap must be less than chunk_size".into(),
+            ));
+        }
+        Ok(n)
+    }
+}
+
 /// Windows of up to `chunk_size` tokens. With overlap, each chunk starts
 /// with up to `chunk_overlap` tokens from the end of the one before, counted
 /// inside `chunk_size`.
@@ -69,7 +92,7 @@ impl TokenChunker {
     }
 
     pub fn chunk<'a>(&mut self, text: &'a str) -> Result<Vec<Chunk<'a>>> {
-        let overlap = self.overlap_tokens()?;
+        let overlap = self.overlap.resolve(self.chunk_size)?;
         let mut chunks = Vec::new();
         if text.is_empty() {
             return Ok(chunks);
@@ -107,29 +130,6 @@ impl TokenChunker {
             start = at[before.unwrap()];
             next = idx + 1;
         }
-    }
-
-    fn overlap_tokens(&self) -> Result<usize> {
-        if self.chunk_size == 0 {
-            return Err(Error::Config("chunk_size must be at least 1".into()));
-        }
-        let n = match self.overlap {
-            Overlap::Tokens(n) => n,
-            Overlap::Fraction(f) if (0.0..1.0).contains(&f) => {
-                (f * self.chunk_size as f64) as usize
-            }
-            Overlap::Fraction(f) => {
-                return Err(Error::Config(format!(
-                    "chunk_overlap fraction {f} is not in [0, 1)"
-                )));
-            }
-        };
-        if n >= self.chunk_size {
-            return Err(Error::Config(
-                "chunk_overlap must be less than chunk_size".into(),
-            ));
-        }
-        Ok(n)
     }
 
     /// Where a chunk may end: after each token, moved back to a character

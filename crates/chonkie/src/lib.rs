@@ -6,12 +6,14 @@
 mod delim;
 mod error;
 mod recursive;
+mod sentence;
 mod token;
 mod tokenizer;
 mod types;
 
 pub use error::Error;
 pub use recursive::{Include, Level, RecursiveChunker};
+pub use sentence::SentenceChunker;
 pub use token::{Overlap, TokenChunker};
 pub use tokenizer::{DEFAULT_TOKENIZER, Tokenizer};
 pub use types::Chunk;

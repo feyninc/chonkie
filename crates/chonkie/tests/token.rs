@@ -84,7 +84,7 @@ fn rule_1_chunks_rebuild_the_source() {
 fn rule_2_offsets_slice_the_source() {
     every_case("rule 2", |text, chunks, case| match case.overlap {
         0 => common::offsets_slice_source(text, chunks),
-        n => overlaps_slice_source(text, chunks, case.counter, n),
+        n => common::overlaps_slice_source(text, chunks, case.counter, n),
     });
 }
 
@@ -126,47 +126,6 @@ fn rule_5_no_dropped_chars_or_split_codepoints() {
             }
         }
     });
-}
-
-/// Rule 2 with overlap: each chunk slices the source, starts after the one
-/// before it and no later than where that one ended, and repeats at most
-/// `overlap` tokens of it. The chunks still cover the source end to end.
-fn overlaps_slice_source(
-    source: &str,
-    chunks: &[Chunk],
-    counter: &mut Tokenizer,
-    overlap: usize,
-) -> Verdict {
-    let (mut start, mut end) = (None, 0);
-    for (i, chunk) in chunks.iter().enumerate() {
-        if source.get(chunk.start..chunk.end) != Some(chunk.text) {
-            return Err(format!(
-                "chunk {i}: source[{}..{}] is not its text",
-                chunk.start, chunk.end
-            ));
-        }
-        let fresh = start.is_none_or(|s| chunk.start > s);
-        if !fresh || chunk.start > end || (i == 0 && chunk.start != 0) || chunk.end <= end {
-            return Err(format!(
-                "chunk {i} at {}..{} doesn't follow on from ..{end}",
-                chunk.start, chunk.end
-            ));
-        }
-        let repeated = counter.count(&source[chunk.start..end]).unwrap();
-        if repeated > overlap {
-            return Err(format!(
-                "chunk {i} repeats {repeated} tokens, over chunk_overlap {overlap}"
-            ));
-        }
-        (start, end) = (Some(chunk.start), chunk.end);
-    }
-    match end == source.len() {
-        true => Ok(()),
-        false => Err(format!(
-            "the last chunk ends at {end}, the source at {}",
-            source.len()
-        )),
-    }
 }
 
 #[test]
