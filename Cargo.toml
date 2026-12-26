@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/chonkie", "crates/chonkie-python"]
+members = ["crates/chonkie", "crates/chonkie-python", "crates/chonkie-js"]
 resolver = "3"
 
 [workspace.package]

@@ -97,6 +97,22 @@ jobs:
           .venv/bin/maturin develop --release
           .venv/bin/pytest -v
 
+  js:
+    name: js/ts bindings (napi, node --test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: build and test js bindings
+        working-directory: crates/chonkie-js
+        run: |
+          npm run build
+          npm test
+
   secrets:
     name: secret scan
     runs-on: ubuntu-latest
