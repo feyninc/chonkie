@@ -1,0 +1,23 @@
+[package]
+name = "chonkie-cli"
+description = "CLI and HTTP server for chonkie — small, fast, correct text chunking"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "chonkie"
+path = "src/main.rs"
+
+[features]
+default = ["hub"]
+hub = ["chonkie/hub"]
+gpt2 = ["chonkie/gpt2"]
+
+[dependencies]
+chonkie = { path = "../chonkie", default-features = false }
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tiny_http = "0.12"
