@@ -62,7 +62,7 @@ Curious how they CHONK so fast? 🏎️ Read how the [recursive](docs/recursive.
 
 ## ✅ Guarantees
 
-Every chunker holds these, and the test suite checks them. No ifs, no buts, no lost CHONKs:
+Every chunker holds these, backed by both the test suite and [Verus formal verification](docs/verification.md). No ifs, no buts, no lost CHONKs:
 
 1. **🧩 Reconstruction**: with no overlap, joining the chunks gives back the original text.
 2. **📍 Offsets**: `text[start:end]` is exactly the chunk's text.
