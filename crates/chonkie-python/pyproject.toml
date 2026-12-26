@@ -1,0 +1,47 @@
+[build-system]
+requires = ["maturin>=1.8,<2"]
+build-backend = "maturin"
+
+[project]
+name = "chonkie"
+version = "2.0.0a0"
+description = "Small, fast, correct text chunking"
+readme = "../../README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+keywords = [
+    "chunking",
+    "text",
+    "rag",
+    "tokenizer",
+    "nlp",
+    "llm",
+    "rust",
+]
+classifiers = [
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Text Processing",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Development Status :: 3 - Alpha",
+    "Operating System :: OS Independent",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/feyninc/chonkie"
+Repository = "https://github.com/feyninc/chonkie"
+Documentation = "https://docs.chonkie.ai"
+"Bug Tracker" = "https://github.com/feyninc/chonkie/issues"
+
+[tool.maturin]
+manifest-path = "Cargo.toml"
+features = ["extension-module"]

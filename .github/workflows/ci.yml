@@ -78,6 +78,25 @@ jobs:
       - name: verify chunker proofs
         run: ~/.local/verus/verus-x86-linux/verus --crate-type=lib crates/chonkie/src/verified/mod.rs
 
+  python:
+    name: python bindings (maturin, pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+      - name: build and test python bindings
+        working-directory: crates/chonkie-python
+        run: |
+          uv venv
+          uv pip install --python .venv/bin/python maturin pytest
+          .venv/bin/maturin develop --release
+          .venv/bin/pytest -v
+
   secrets:
     name: secret scan
     runs-on: ubuntu-latest

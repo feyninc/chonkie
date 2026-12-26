@@ -1,0 +1,22 @@
+[package]
+name = "chonkie-python"
+description = "Python bindings for chonkie — small, fast, correct text chunking"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "chonkie"
+crate-type = ["cdylib"]
+
+[features]
+default = ["hub"]
+hub = ["chonkie-core/hub"]
+gpt2 = ["chonkie-core/gpt2"]
+extension-module = ["pyo3/extension-module"]
+
+[dependencies]
+chonkie-core = { package = "chonkie", path = "../chonkie", default-features = false }
+pyo3 = "0.29"
