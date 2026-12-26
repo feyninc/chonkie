@@ -62,6 +62,7 @@ pub trait ExactTokenizer {
 ///   and `token_count <= chunk_size`.
 /// - **CodeChunker quality**: no non-final multi-unit chunk ends with a
 ///   dangling `is_header` unit.
+#[verifier::rlimit(30)]
 pub fn pack_no_overlap<T: ExactTokenizer>(
     units: &Vec<Unit>,
     tok: &T,
@@ -187,15 +188,14 @@ pub fn pack_no_overlap<T: ExactTokenizer>(
             invariant
                 i + 1 <= j <= units.len(),
                 j < units.len() && j - 1 > i ==> !units@[(j - 1) as int].is_header,
+                lo == units@[0].start,
+                hi == units@[units@.len() - 1].end,
                 is_contiguous_partition(unit_spans(units@), lo as int, hi as int),
-                forall|k: int|
-                    0 <= k < units@.len() ==> {
-                        &&& (#[trigger] units@[k]).tokens as nat == tok.spec_count(
-                            units@[k].start as int,
-                            units@[k].end as int,
-                        )
-                        &&& units@[k].tokens <= chunk_size
-                    },
+                units@[i as int].tokens as nat == tok.spec_count(
+                    units@[i as int].start as int,
+                    units@[i as int].end as int,
+                ),
+                units@[i as int].tokens <= chunk_size,
             ensures
                 i + 1 <= j <= units.len(),
                 j < units.len() && j - 1 > i ==> !units@[(j - 1) as int].is_header,
