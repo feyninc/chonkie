@@ -29,7 +29,7 @@ impl Overlap {
                 )));
             }
         };
-        if n >= chunk_size {
+        if crate::verified::resolve_overlap(chunk_size, n).is_err() {
             return Err(Error::Config(
                 "chunk_overlap must be less than chunk_size".into(),
             ));

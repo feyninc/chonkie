@@ -19,3 +19,6 @@ default = ["hub"]
 hub = ["tokie/hub"]
 # Build the gpt2 tokenizer (3.9MB) into the binary, for offline use and the browser.
 gpt2 = []
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(verus_keep_ghost)'] }

@@ -791,30 +791,11 @@ impl CodeChunker {
         let slice = &text[start..end];
         let mut pos: Vec<usize> = slice.char_indices().map(|(i, _)| start + i).collect();
         pos.push(end);
-
-        let mut i = 0;
-        while i + 1 < pos.len() {
-            let mut lo = i + 1;
-            let mut hi = (pos.len() - 1).min(i + self.chunk_size.saturating_mul(16).max(1));
-            while hi < pos.len() - 1
-                && self.tokenizer.count(&text[pos[i]..pos[hi]])? <= self.chunk_size
-            {
-                lo = hi;
-                hi = (pos.len() - 1).min(hi + (hi - i));
-            }
-            let mut best = lo;
-            while lo < hi {
-                let mid = (lo + hi).div_ceil(2);
-                if self.tokenizer.count(&text[pos[i]..pos[mid]])? <= self.chunk_size {
-                    best = mid;
-                    lo = mid;
-                } else {
-                    hi = mid - 1;
-                }
-            }
-            let real = self.tokenizer.count(&text[pos[i]..pos[best]])?;
-            out.push(Unit::plain(pos[i], pos[best], real, scope.to_vec()));
-            i = best;
+        let counter = self.tokenizer.slice_counter(text);
+        let cuts = crate::verified::cut_chars_verified(&pos, &counter, self.chunk_size);
+        counter.finish()?;
+        for c in cuts {
+            out.push(Unit::plain(c.start, c.end, c.token_count, scope.to_vec()));
         }
         Ok(())
     }
@@ -825,82 +806,43 @@ impl CodeChunker {
         units: &[Unit<'a>],
         overlap: usize,
     ) -> Result<Vec<CodeChunk<'a>>> {
-        let mut chunks = Vec::new();
-        let mut i = 0;
-        let mut prev_end = 0;
-        while i < units.len() {
-            let mut j = i + 1;
-            let mut sum = units[i].tokens;
-            while j < units.len() && sum.saturating_add(units[j].tokens) <= self.chunk_size {
-                // Keep split/oversized functions and containers cleanly separated from
-                // neighboring items, while always allowing a container header to attach
-                // to its own first child.
-                if !units[j - 1].is_header
-                    && !units[j].is_trailer
-                    && (units[j].starts_item || units[j - 1].ends_split)
-                {
-                    break;
-                }
-                sum += units[j].tokens;
-                j += 1;
-            }
-            // Never strand a container header (e.g. `class Foo:`, `impl Bar {`) as
-            // the trailing line of a chunk.
-            if j < units.len() {
-                while j - 1 > i && units[j - 1].is_header {
-                    j -= 1;
-                }
-            }
-            let (j, real) = loop {
-                let (s, e) = (units[i].start, units[j - 1].end);
-                let real = if j - i == 1 {
-                    units[i].tokens
-                } else {
-                    self.tokenizer.count(&text[s..e])?
-                };
-                if real <= self.chunk_size || j - i == 1 {
-                    break (j, real);
-                }
-                j -= 1;
-                if j < units.len() {
-                    while j - 1 > i && units[j - 1].is_header {
-                        j -= 1;
-                    }
-                }
+        if units.is_empty() {
+            return Ok(Vec::new());
+        }
+        let vunits: Vec<crate::verified::Unit> = units
+            .iter()
+            .map(|u| crate::verified::Unit {
+                start: u.start,
+                end: u.end,
+                tokens: u.tokens,
+                starts_item: u.starts_item,
+                is_header: u.is_header,
+                is_trailer: u.is_trailer,
+                ends_split: u.ends_split,
+            })
+            .collect();
+
+        let counter = self.tokenizer.slice_counter(text);
+        let packed = if overlap == 0 {
+            crate::verified::pack_no_overlap(&vunits, &counter, self.chunk_size)
+        } else {
+            crate::verified::pack_with_overlap(&vunits, &counter, self.chunk_size, overlap)
+        };
+        counter.finish()?;
+
+        let mut chunks = Vec::with_capacity(packed.len());
+        for c in packed {
+            let lo = units.partition_point(|u| u.start < c.start);
+            let hi = units.partition_point(|u| u.end <= c.end);
+            let context = if lo < hi {
+                shared_context(&units[lo..hi])
+            } else {
+                Vec::new()
             };
-            if j <= prev_end {
-                i = prev_end;
-                continue;
-            }
-            let (s, e) = (units[i].start, units[j - 1].end);
-            // Collect enclosing context from the units in this chunk (using the
-            // first unit's scope, or the deepest shared prefix across units).
-            let context = shared_context(&units[i..j]);
             chunks.push(CodeChunk {
-                chunk: Chunk::new(text, s, e, real),
+                chunk: Chunk::new(text, c.start, c.end, c.token_count),
                 context,
             });
-            if j == units.len() {
-                break;
-            }
-            prev_end = j;
-            if overlap == 0 {
-                i = j;
-            } else {
-                let mut sum = 0usize;
-                let mut k = j;
-                while k > i + 1 && sum.saturating_add(units[k - 1].tokens) <= overlap {
-                    k -= 1;
-                    sum += units[k].tokens;
-                }
-                while k < j && self.tokenizer.count(&text[units[k].start..e])? > overlap {
-                    k += 1;
-                }
-                while k > i + 1 && self.tokenizer.count(&text[units[k - 1].start..e])? <= overlap {
-                    k -= 1;
-                }
-                i = k;
-            }
         }
         Ok(chunks)
     }

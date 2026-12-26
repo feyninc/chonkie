@@ -1,4 +1,7 @@
-use crate::Result;
+use std::cell::RefCell;
+
+use crate::verified::ExactTokenizer;
+use crate::{Error, Result};
 
 /// The Hub repo of the default tokenizer.
 pub const DEFAULT_TOKENIZER: &str = "tokiers/gpt2";
@@ -120,6 +123,14 @@ impl Tokenizer {
         Ok(self.tokie())
     }
 
+    pub(crate) fn slice_counter<'a>(&'a mut self, text: &'a str) -> SliceCounter<'a> {
+        SliceCounter {
+            tok: RefCell::new(self),
+            text,
+            err: RefCell::new(None),
+        }
+    }
+
     /// Chunkers count many short pieces, where tokie's worker threads cost
     /// more than they save, so counting stays on the calling thread.
     fn tokie(&mut self) -> Option<&mut tokie::Tokenizer> {
@@ -129,6 +140,36 @@ impl Tokenizer {
                 Some(tok)
             }
             _ => None,
+        }
+    }
+}
+
+pub(crate) struct SliceCounter<'a> {
+    tok: RefCell<&'a mut Tokenizer>,
+    text: &'a str,
+    err: RefCell<Option<Error>>,
+}
+
+impl SliceCounter<'_> {
+    pub(crate) fn finish(self) -> Result<()> {
+        match self.err.into_inner() {
+            Some(err) => Err(err),
+            None => Ok(()),
+        }
+    }
+}
+
+impl ExactTokenizer for SliceCounter<'_> {
+    fn count(&self, start: usize, end: usize) -> usize {
+        if self.err.borrow().is_some() {
+            return 1;
+        }
+        match self.tok.borrow_mut().count(&self.text[start..end]) {
+            Ok(n) => n,
+            Err(e) => {
+                *self.err.borrow_mut() = Some(e);
+                1
+            }
         }
     }
 }

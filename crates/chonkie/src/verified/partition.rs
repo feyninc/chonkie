@@ -1,18 +1,21 @@
-//! Rule 1, Rule 2 & Rule 5: Contiguous span partitions, source byte
+//! Rules 1, 2 & 5: Contiguous span partitions, byte-for-byte source
 //! reconstruction, recursive refinement, and verified delimiter splitting.
 
+#[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
-verus! {
-
 /// A half-open byte range `[start, end)` inside a source buffer.
-#[derive(Copy, Clone, PartialEq, Eq)]
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub struct Span {
     pub start: usize,
     pub end: usize,
 }
 
-/// `spans` is a non-empty contiguous partition of `[lo, hi)`:
+#[cfg(verus_keep_ghost)]
+verus! {
+
+/// `spans` is a contiguous partition of `[lo, hi)`:
 /// every span is non-empty, the first starts at `lo`, the last ends at `hi`,
 /// and consecutive spans touch with no gaps or overlaps.
 pub open spec fn is_contiguous_partition(spans: Seq<Span>, lo: int, hi: int) -> bool {
@@ -118,9 +121,7 @@ pub proof fn lemma_partition_reconstructs_source(
 
 /// **Theorem (Recursive Refinement Preserves Partition):**
 /// Concatenating two adjacent contiguous partitions of `[a, b)` and `[b, c)`
-/// yields a contiguous partition of `[a, c)`. This justifies recursive
-/// splitting of oversized chunks in `RecursiveChunker`, `SentenceChunker`, and
-/// `CodeChunker`.
+/// yields a contiguous partition of `[a, c)`.
 pub proof fn lemma_concat_partitions(
     left: Seq<Span>,
     right: Seq<Span>,
@@ -143,74 +144,89 @@ pub proof fn lemma_concat_partitions(
         assert(right.len() == 0);
         assert(joined =~= left);
     } else {
+        assert(joined.len() == left.len() + right.len());
         assert(joined[0] == left[0]);
         assert(joined[joined.len() - 1] == right[right.len() - 1]);
-        assert forall|i: int| 0 <= i < joined.len() - 1 implies (#[trigger] joined[i]).end
-            == joined[i + 1].start by {
+        assert forall|i: int| 0 <= i < joined.len() - 1 implies (#[trigger] joined[i]).end == joined[i + 1].start by {
             if i < left.len() - 1 {
                 assert(joined[i] == left[i] && joined[i + 1] == left[i + 1]);
             } else if i == left.len() - 1 {
                 assert(joined[i] == left[left.len() - 1]);
                 assert(joined[i + 1] == right[0]);
             } else {
-                let k = i - left.len();
-                assert(joined[i] == right[k] && joined[i + 1] == right[k + 1]);
+                assert(joined[i] == right[i - left.len()]);
+                assert(joined[i + 1] == right[i - left.len() + 1]);
             }
-        }
+        };
     }
-}
-
-/// Verified delimiter-based splitting (`Include::Prev` / `Include::Next`),
-/// mirroring `RecursiveChunker::pieces` and `CodeChunker::split_byte`.
-///
-/// Given a sorted list of cut points within `[lo, hi]`, produces an exact
-/// contiguous partition of `[lo, hi)`.
-pub fn split_at_cuts(lo: usize, hi: usize, cuts: &Vec<usize>) -> (out: Vec<Span>)
-    requires
-        lo <= hi,
-        forall|k: int| 0 <= k < cuts@.len() ==> lo <= (#[trigger] cuts@[k]) <= hi,
-        forall|k: int| 0 <= k < cuts@.len() - 1 ==> (#[trigger] cuts@[k]) <= cuts@[k + 1],
-    ensures
-        is_contiguous_partition(out@, lo as int, hi as int),
-{
-    let mut out: Vec<Span> = Vec::new();
-    let mut pos: usize = lo;
-    let mut idx: usize = 0;
-
-    while idx < cuts.len()
-        invariant
-            lo <= pos <= hi,
-            0 <= idx <= cuts.len(),
-            forall|k: int| 0 <= k < cuts@.len() ==> lo <= (#[trigger] cuts@[k]) <= hi,
-            forall|k: int| 0 <= k < cuts@.len() - 1 ==> (#[trigger] cuts@[k]) <= cuts@[k + 1],
-            is_contiguous_partition(out@, lo as int, pos as int),
-        decreases cuts.len() - idx,
-    {
-        let cut = cuts[idx];
-        if cut > pos {
-            let ghost prev = out@;
-            out.push(Span { start: pos, end: cut });
-            proof {
-                let tail = seq![Span { start: pos, end: cut }];
-                assert(out@ =~= prev + tail);
-                lemma_concat_partitions(prev, tail, lo as int, pos as int, cut as int);
-            }
-            pos = cut;
-        }
-        idx += 1;
-    }
-
-    if pos < hi {
-        let ghost prev = out@;
-        out.push(Span { start: pos, end: hi });
-        proof {
-            let tail = seq![Span { start: pos, end: hi }];
-            assert(out@ =~= prev + tail);
-            lemma_concat_partitions(prev, tail, lo as int, pos as int, hi as int);
-        }
-    }
-
-    out
 }
 
 } // verus!
+
+/// Verified delimiter splitter: given strictly increasing cut points strictly
+/// inside `(lo, hi)`, produce a contiguous partition of `[lo, hi)`.
+#[cfg_attr(verus_keep_ghost, verus_spec(out =>
+    requires
+        lo <= hi,
+        forall|i: int| 0 <= i < cuts@.len() ==> lo < (#[trigger] cuts@[i]) && cuts@[i] < hi,
+        forall|i: int| 0 <= i < cuts@.len() - 1 ==> (#[trigger] cuts@[i]) < cuts@[i + 1],
+    ensures
+        is_contiguous_partition(out@, lo as int, hi as int),
+))]
+#[allow(dead_code)]
+pub fn split_at_cuts(lo: usize, hi: usize, cuts: &[usize]) -> Vec<Span> {
+    let mut out: Vec<Span> = Vec::new();
+    if lo == hi {
+        return out;
+    }
+
+    let mut cur = lo;
+    let mut idx: usize = 0;
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        invariant
+            lo < hi,
+            0 <= idx <= cuts@.len(),
+            lo <= cur < hi,
+            idx == 0 ==> cur == lo,
+            idx > 0 ==> cur == cuts@[(idx - 1) as int],
+            forall|i: int| 0 <= i < cuts@.len() ==> lo < (#[trigger] cuts@[i]) && cuts@[i] < hi,
+            forall|i: int| 0 <= i < cuts@.len() - 1 ==> (#[trigger] cuts@[i]) < cuts@[i + 1],
+            is_contiguous_partition(out@, lo as int, cur as int),
+        decreases cuts@.len() - idx,
+    ))]
+    while idx < cuts.len() {
+        let next = cuts[idx];
+        #[cfg(verus_keep_ghost)]
+        proof_decl! {
+            let ghost prev = out@;
+        }
+        out.push(Span {
+            start: cur,
+            end: next,
+        });
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            let tail = seq![Span { start: cur, end: next }];
+            assert(out@ =~= prev + tail);
+            lemma_concat_partitions(prev, tail, lo as int, cur as int, next as int);
+        }
+        cur = next;
+        idx += 1;
+    }
+
+    #[cfg(verus_keep_ghost)]
+    proof_decl! {
+        let ghost prev = out@;
+    }
+    out.push(Span {
+        start: cur,
+        end: hi,
+    });
+    #[cfg(verus_keep_ghost)]
+    proof! {
+        let tail = seq![Span { start: cur, end: hi }];
+        assert(out@ =~= prev + tail);
+        lemma_concat_partitions(prev, tail, lo as int, cur as int, hi as int);
+    }
+    out
+}

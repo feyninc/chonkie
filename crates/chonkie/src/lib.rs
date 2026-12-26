@@ -11,6 +11,7 @@ mod sentence;
 mod token;
 mod tokenizer;
 mod types;
+pub(crate) mod verified;
 
 pub use code::{CodeChunk, CodeChunker, Language, LanguageSpec, ScopeStyle};
 pub use error::Error;

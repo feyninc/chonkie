@@ -143,60 +143,31 @@ impl SentenceChunker {
             }
         }
 
-        let mut chunks = Vec::new();
-        let mut i = 0;
-        let mut prev_end = 0;
-        while i < units.len() {
-            let mut j = i + 1;
-            let mut sum = units[i].2;
-            while j < units.len() && sum.saturating_add(units[j].2) <= self.chunk_size {
-                sum += units[j].2;
-                j += 1;
-            }
-            let (j, real) = loop {
-                let (s, e) = (units[i].0, units[j - 1].1);
-                let real = if j - i == 1 {
-                    units[i].2
-                } else {
-                    self.tokenizer.count(&text[s..e])?
-                };
-                if real <= self.chunk_size || j - i == 1 {
-                    break (j, real);
-                }
-                j -= 1;
-            };
-            // If overlap left no room to reach past the previous chunk, drop it.
-            if j <= prev_end {
-                i = prev_end;
-                continue;
-            }
-            let (s, e) = (units[i].0, units[j - 1].1);
-            chunks.push(Chunk::new(text, s, e, real));
-            if j == units.len() {
-                break;
-            }
-            prev_end = j;
-            if overlap == 0 {
-                i = j;
-            } else {
-                // Estimate the overlap start using unit counts (integer sum),
-                // then verify the exact count once and adjust if boundary merges changed it.
-                let mut sum = 0usize;
-                let mut k = j;
-                while k > i + 1 && sum.saturating_add(units[k - 1].2) <= overlap {
-                    k -= 1;
-                    sum += units[k].2;
-                }
-                while k < j && self.tokenizer.count(&text[units[k].0..e])? > overlap {
-                    k += 1;
-                }
-                while k > i + 1 && self.tokenizer.count(&text[units[k - 1].0..e])? <= overlap {
-                    k -= 1;
-                }
-                i = k;
-            }
-        }
-        Ok(chunks)
+        let vunits: Vec<crate::verified::Unit> = units
+            .iter()
+            .map(|&(start, end, tokens)| crate::verified::Unit {
+                start,
+                end,
+                tokens,
+                starts_item: false,
+                is_header: false,
+                is_trailer: false,
+                ends_split: false,
+            })
+            .collect();
+
+        let counter = self.tokenizer.slice_counter(text);
+        let packed = if overlap == 0 {
+            crate::verified::pack_no_overlap(&vunits, &counter, self.chunk_size)
+        } else {
+            crate::verified::pack_with_overlap(&vunits, &counter, self.chunk_size, overlap)
+        };
+        counter.finish()?;
+
+        Ok(packed
+            .into_iter()
+            .map(|c| Chunk::new(text, c.start, c.end, c.token_count))
+            .collect())
     }
 
     fn over(&mut self, text: &str) -> Result<bool> {
@@ -276,36 +247,16 @@ impl SentenceChunker {
         end: usize,
         out: &mut Vec<(usize, usize, usize)>,
     ) -> Result<()> {
-        let bounds: Vec<usize> = text[start..end]
+        let mut pos: Vec<usize> = text[start..end]
             .char_indices()
             .map(|(i, _)| start + i)
-            .skip(1)
-            .chain([end])
             .collect();
-        let mut from = start;
-        let mut first = 0;
-        while from < end {
-            let (mut lo, mut hi) = (first, bounds.len() - 1);
-            let mut best = None;
-            while lo <= hi {
-                let mid = (lo + hi) / 2;
-                let n = self.tokenizer.count(&text[from..bounds[mid]])?;
-                if n <= self.chunk_size {
-                    best = Some((mid, n));
-                    lo = mid + 1;
-                } else if mid == 0 {
-                    break;
-                } else {
-                    hi = mid - 1;
-                }
-            }
-            let (idx, n) = match best {
-                Some(found) => found,
-                None => (first, self.tokenizer.count(&text[from..bounds[first]])?),
-            };
-            out.push((from, bounds[idx], n));
-            from = bounds[idx];
-            first = idx + 1;
+        pos.push(end);
+        let counter = self.tokenizer.slice_counter(text);
+        let cuts = crate::verified::cut_chars_verified(&pos, &counter, self.chunk_size);
+        counter.finish()?;
+        for c in cuts {
+            out.push((c.start, c.end, c.token_count));
         }
         Ok(())
     }

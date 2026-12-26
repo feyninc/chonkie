@@ -76,7 +76,7 @@ jobs:
           rm -f "$RUNNER_TEMP/verus.zip"
 
       - name: verify chunker proofs
-        run: ~/.local/verus/verus-x86-linux/verus verification/verus/lib.rs
+        run: ~/.local/verus/verus-x86-linux/verus --crate-type=lib crates/chonkie/src/verified/mod.rs
 
   secrets:
     name: secret scan
