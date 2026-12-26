@@ -47,6 +47,37 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           CHONKIE_TEST_TOKENIZERS="$RUNNER_TEMP/tokenizers" cargo test --workspace --release -- --include-ignored
 
+  verus:
+    name: formal verification (verus)
+    runs-on: ubuntu-24.04
+    env:
+      VERUS_VERSION: 0.2026.12.20.7c69201
+      VERUS_TOOLCHAIN: 1.100.1-x86_64-unknown-linux-gnu
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.VERUS_TOOLCHAIN }}
+
+      - uses: actions/cache@v4
+        id: verus-cache
+        with:
+          path: ~/.local/verus
+          key: verus-${{ env.VERUS_VERSION }}-x86-linux
+
+      - name: install verus
+        if: steps.verus-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.local/verus
+          curl -sfL -o "$RUNNER_TEMP/verus.zip" \
+            "https://github.com/verus-lang/verus/releases/download/release%2F${VERUS_VERSION}/verus-${VERUS_VERSION}-x86-linux.zip"
+          unzip -q -o "$RUNNER_TEMP/verus.zip" -d ~/.local/verus
+          rm -f "$RUNNER_TEMP/verus.zip"
+
+      - name: verify chunker proofs
+        run: ~/.local/verus/verus-x86-linux/verus verification/verus/lib.rs
+
   secrets:
     name: secret scan
     runs-on: ubuntu-latest
