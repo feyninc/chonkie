@@ -3,6 +3,7 @@
 //! Every chunk borrows its text from the input. `start` and `end` are byte
 //! offsets, so `&text[chunk.start..chunk.end] == chunk.text`.
 
+mod code;
 mod delim;
 mod error;
 mod recursive;
@@ -11,6 +12,7 @@ mod token;
 mod tokenizer;
 mod types;
 
+pub use code::{CodeChunk, CodeChunker, Language, LanguageSpec, ScopeStyle};
 pub use error::Error;
 pub use recursive::{Include, Level, RecursiveChunker};
 pub use sentence::SentenceChunker;

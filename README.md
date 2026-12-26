@@ -58,7 +58,7 @@ Four chunkers. That's it. That's the list. 🦛
 | `recursive` | Splits text hierarchically with customizable rules.                |
 | `code`      | Splits code into structurally meaningful chunks.                   |
 
-Curious how they CHONK so fast? 🏎️ Read how the [recursive](docs/recursive.md), [sentence](docs/sentence.md), and [token](docs/token.md) chunkers work — their algorithms, speed tricks, and the tests behind every guarantee.
+Curious how they CHONK so fast? 🏎️ Read how the [recursive](docs/recursive.md), [sentence](docs/sentence.md), [token](docs/token.md), and [code](docs/code.md) chunkers work — their algorithms, speed tricks, and the tests behind every guarantee.
 
 ## ✅ Guarantees
 
