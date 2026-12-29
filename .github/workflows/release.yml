@@ -10,6 +10,16 @@ on:
         description: "Release version without the v prefix (e.g. 2.0.0-rc0)"
         required: true
         type: string
+      target:
+        description: "Which registries to build/publish"
+        required: false
+        default: all
+        type: choice
+        options:
+          - all
+          - rust
+          - python
+          - js
       publish:
         description: "Publish artifacts to crates.io, PyPI, and npm"
         required: false
@@ -35,6 +45,7 @@ jobs:
       py_version: ${{ steps.ver.outputs.py_version }}
       npm_tag: ${{ steps.ver.outputs.npm_tag }}
       should_publish: ${{ steps.ver.outputs.should_publish }}
+      target: ${{ steps.ver.outputs.target }}
     steps:
       - uses: actions/checkout@v4
 
@@ -45,14 +56,17 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_VERSION: ${{ inputs.version }}
           INPUT_PUBLISH: ${{ inputs.publish }}
+          INPUT_TARGET: ${{ inputs.target || 'all' }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "push" ]; then
             VERSION="${REF_NAME#v}"
             SHOULD_PUBLISH="true"
+            TARGET="all"
           else
             VERSION="$INPUT_VERSION"
             SHOULD_PUBLISH="$INPUT_PUBLISH"
+            TARGET="$INPUT_TARGET"
           fi
 
           # Convert SemVer prerelease (2.0.0-rc0) to PEP 440 (2.0.0rc0)
@@ -78,10 +92,12 @@ jobs:
           echo "py_version=$PY_VERSION" >> "$GITHUB_OUTPUT"
           echo "npm_tag=$NPM_TAG" >> "$GITHUB_OUTPUT"
           echo "should_publish=$SHOULD_PUBLISH" >> "$GITHUB_OUTPUT"
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
 
   publish-crates:
     name: publish crates.io
     needs: validate
+    if: needs.validate.outputs.target == 'all' || needs.validate.outputs.target == 'rust'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -113,6 +129,7 @@ jobs:
   build-wheels:
     name: build python wheels (${{ matrix.target }})
     needs: validate
+    if: needs.validate.outputs.target == 'all' || needs.validate.outputs.target == 'python'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -159,6 +176,7 @@ jobs:
   build-sdist:
     name: build python sdist
     needs: validate
+    if: needs.validate.outputs.target == 'all' || needs.validate.outputs.target == 'python'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -198,6 +216,7 @@ jobs:
   build-js:
     name: build js native (${{ matrix.tag }})
     needs: validate
+    if: needs.validate.outputs.target == 'all' || needs.validate.outputs.target == 'js'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
