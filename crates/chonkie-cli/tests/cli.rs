@@ -104,6 +104,48 @@ fn cli_code_context_and_count() {
             .as_array()
             .is_some_and(|arr| arr.iter().any(|h| h == "class A:"))
     }));
+    assert_eq!(chunks[0]["start_line"], 1);
+    assert!(chunks.last().unwrap()["end_line"].as_u64().unwrap() >= 5);
+
+    let (ok, ansi_out, stderr) = run_with_stdin(
+        &[
+            "chunk",
+            "--chunker",
+            "token",
+            "--chunk-size",
+            "8",
+            "--chunk-overlap",
+            "2",
+            "--tokenizer",
+            "characters",
+            "--format",
+            "ansi",
+            "--theme",
+            "pastel_dark",
+        ],
+        "hello world from chonkie",
+    );
+    assert!(ok, "stderr: {stderr}");
+    assert!(ansi_out.contains("\x1b[38;2;"));
+
+    let (ok, html_out, stderr) = run_with_stdin(
+        &[
+            "chunk",
+            "--chunker",
+            "token",
+            "--chunk-size",
+            "8",
+            "--tokenizer",
+            "characters",
+            "--format",
+            "html",
+        ],
+        "hello <world>",
+    );
+    assert!(ok, "stderr: {stderr}");
+    assert!(html_out.contains("<!DOCTYPE html>"));
+    assert!(html_out.contains("&lt;w"));
+    assert!(html_out.contains("&gt;"));
 
     let (ok, stdout, _) = run_with_stdin(&["count", "--tokenizer", "characters"], "hello 🦀");
     assert!(ok);

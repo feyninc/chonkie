@@ -10,6 +10,8 @@ export interface Chunk {
 
 export interface CodeChunk extends Chunk {
   context: string[];
+  startLine: number;
+  endLine: number;
 }
 
 export interface RecursiveLevel {
@@ -95,6 +97,26 @@ export declare class CodeChunker {
   chunk(text: string): Chunk[];
   chunkWithContext(text: string): CodeChunk[];
   chunkBatch(texts: string[]): Chunk[][];
+}
+
+export interface VisualizerOptions {
+  theme?:
+    | "pastel"
+    | "tiktokenizer"
+    | "ocean_breeze"
+    | "pastel_dark"
+    | "tiktokenizer_dark"
+    | "midnight";
+  colors?: string[];
+  dark?: boolean;
+}
+
+export declare class Visualizer {
+  constructor(options?: VisualizerOptions);
+  renderAnsi(chunks: Chunk[], fullText?: string): string;
+  renderHtml(chunks: Chunk[], fullText?: string, title?: string): string;
+  print(chunks: Chunk[], fullText?: string): void;
+  save(filename: string, chunks: Chunk[], fullText?: string, title?: string): void;
 }
 
 export declare function version(): string;

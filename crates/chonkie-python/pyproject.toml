@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "chonkie"
-version = "2.0.0rc0"
+version = "2.0.0rc1"
 description = "Small, fast, correct text chunking"
 readme = "../../README.md"
 requires-python = ">=3.10"

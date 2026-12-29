@@ -6,7 +6,8 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use chonkie::{
-    CodeChunker, Language, Overlap, RecursiveChunker, SentenceChunker, TokenChunker, Tokenizer,
+    Chunk, CodeChunker, Language, Overlap, RecursiveChunker, SentenceChunker, TokenChunker,
+    Tokenizer, Visualizer,
 };
 use clap::{Parser, Subcommand, ValueEnum};
 use serde::Serialize;
@@ -49,6 +50,9 @@ enum Command {
         /// Output format.
         #[arg(long, value_enum, default_value_t = OutputFormat::Json)]
         format: OutputFormat,
+        /// Visualizer theme for --format ansi or --format html.
+        #[arg(long, default_value = "pastel")]
+        theme: String,
     },
     /// Count exact tokens in a file or stdin.
     Count {
@@ -83,6 +87,8 @@ enum OutputFormat {
     Json,
     Jsonl,
     Text,
+    Ansi,
+    Html,
 }
 
 #[derive(Serialize)]
@@ -93,6 +99,10 @@ pub(crate) struct JsonChunk {
     pub token_count: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub context: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub start_line: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub end_line: Option<usize>,
 }
 
 pub(crate) fn load_tokenizer(spec: Option<&str>) -> Result<Tokenizer, String> {
@@ -145,6 +155,8 @@ pub(crate) fn run_chunk(
                     end: ch.end,
                     token_count: ch.token_count,
                     context: None,
+                    start_line: None,
+                    end_line: None,
                 })
                 .collect())
         }
@@ -161,6 +173,8 @@ pub(crate) fn run_chunk(
                     end: ch.end,
                     token_count: ch.token_count,
                     context: None,
+                    start_line: None,
+                    end_line: None,
                 })
                 .collect())
         }
@@ -175,6 +189,8 @@ pub(crate) fn run_chunk(
                     end: ch.end,
                     token_count: ch.token_count,
                     context: None,
+                    start_line: None,
+                    end_line: None,
                 })
                 .collect())
         }
@@ -195,18 +211,22 @@ pub(crate) fn run_chunk(
                         end: cc.chunk.end,
                         token_count: cc.chunk.token_count,
                         context: Some(cc.context.into_iter().map(str::to_owned).collect()),
+                        start_line: Some(cc.start_line),
+                        end_line: Some(cc.end_line),
                     })
                     .collect())
             } else {
-                let chunks = c.chunk(text).map_err(|e| e.to_string())?;
+                let chunks = c.chunk_with_context(text).map_err(|e| e.to_string())?;
                 Ok(chunks
                     .into_iter()
-                    .map(|ch| JsonChunk {
-                        text: ch.text.to_owned(),
-                        start: ch.start,
-                        end: ch.end,
-                        token_count: ch.token_count,
+                    .map(|cc| JsonChunk {
+                        text: cc.chunk.text.to_owned(),
+                        start: cc.chunk.start,
+                        end: cc.chunk.end,
+                        token_count: cc.chunk.token_count,
                         context: None,
+                        start_line: Some(cc.start_line),
+                        end_line: Some(cc.end_line),
                     })
                     .collect())
             }
@@ -241,6 +261,7 @@ fn run() -> Result<(), String> {
             language,
             context,
             format,
+            theme,
         } => {
             let text = read_input(file)?;
             let tok = load_tokenizer(tokenizer.as_deref())?;
@@ -267,6 +288,35 @@ fn run() -> Result<(), String> {
                             println!();
                         }
                     }
+                }
+                OutputFormat::Ansi => {
+                    let viz = Visualizer::from_theme(&theme).map_err(|e| e.to_string())?;
+                    let core: Vec<Chunk<'_>> = chunks
+                        .iter()
+                        .map(|c| Chunk {
+                            text: &text[c.start..c.end],
+                            start: c.start,
+                            end: c.end,
+                            token_count: c.token_count,
+                        })
+                        .collect();
+                    println!("{}", viz.render_ansi(&core, Some(&text)));
+                }
+                OutputFormat::Html => {
+                    let viz = Visualizer::from_theme(&theme).map_err(|e| e.to_string())?;
+                    let core: Vec<Chunk<'_>> = chunks
+                        .iter()
+                        .map(|c| Chunk {
+                            text: &text[c.start..c.end],
+                            start: c.start,
+                            end: c.end,
+                            token_count: c.token_count,
+                        })
+                        .collect();
+                    print!(
+                        "{}",
+                        viz.render_html(&core, Some(&text), "Chunk Visualization")
+                    );
                 }
             }
             Ok(())

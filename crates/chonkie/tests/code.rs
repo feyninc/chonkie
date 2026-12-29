@@ -608,3 +608,42 @@ fn empty_and_invalid_config() {
         .chunk_overlap(Overlap::Tokens(10));
     assert!(bad_overlap.chunk("fn main() {}").is_err());
 }
+
+#[test]
+fn code_chunks_report_exact_line_numbers() {
+    let src = "def first():\n    return 1\n\ndef second():\n    return 2\n";
+    // Single-chunk fast path
+    let mut big = CodeChunker::new(Tokenizer::characters())
+        .language(Language::Python)
+        .chunk_size(512);
+    let single = big.chunk_with_context(src).unwrap();
+    assert_eq!(single.len(), 1);
+    assert_eq!(single[0].start_line, 1);
+    assert_eq!(single[0].end_line, 5);
+
+    // Multi-chunk split path
+    let mut small = CodeChunker::new(Tokenizer::characters())
+        .language(Language::Python)
+        .chunk_size(30);
+    let chunks = small.chunk_with_context(src).unwrap();
+    assert_eq!(chunks.len(), 2);
+    assert_eq!(chunks[0].start_line, 1);
+    assert_eq!(chunks[0].end_line, 3);
+    assert_eq!(chunks[1].start_line, 4);
+    assert_eq!(chunks[1].end_line, 5);
+
+    // Verify invariants on a real Rust source file
+    let rs = include_str!("../src/recursive.rs");
+    let total_lines = rs.lines().count();
+    let mut rs_chunker = CodeChunker::new(Tokenizer::characters())
+        .language(Language::Rust)
+        .chunk_size(600);
+    let rs_chunks = rs_chunker.chunk_with_context(rs).unwrap();
+    assert_eq!(rs_chunks.first().unwrap().start_line, 1);
+    assert_eq!(rs_chunks.last().unwrap().end_line, total_lines);
+    for c in &rs_chunks {
+        assert!(c.start_line >= 1);
+        assert!(c.start_line <= c.end_line);
+        assert!(c.end_line <= total_lines);
+    }
+}

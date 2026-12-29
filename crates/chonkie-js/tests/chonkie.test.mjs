@@ -1,16 +1,18 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import test from "node:test";
-
-const require = createRequire(import.meta.url);
-const {
+import {
   CodeChunker,
   RecursiveChunker,
   SentenceChunker,
   TokenChunker,
   Tokenizer,
+  Visualizer,
   version,
-} = require("../index.js");
+} from "../index.mjs";
+
+const require = createRequire(import.meta.url);
+const cjs = require("../index.js");
 
 const SAMPLES = [
   "",
@@ -195,4 +197,34 @@ test("tokenizer counts, version, and invalid config errors", () => {
     new TokenChunker({ tokenizer: "characters", chunkSize: 10, chunkOverlap: 10 }).chunk("hi"),
   );
   assert.throws(() => new CodeChunker({ tokenizer: "characters", language: "cobol99" }));
+});
+
+test("ESM and CJS exports, CodeChunk line numbers, and Visualizer", () => {
+  assert.equal(cjs.version(), version());
+  assert.equal(typeof cjs.Visualizer, "function");
+
+  const src = "def first():\n    return 1\n\ndef second():\n    return 2\n";
+  const cc = new CodeChunker({ tokenizer: "characters", chunkSize: 30, language: "python" });
+  const chunks = cc.chunkWithContext(src);
+  assert.equal(chunks.length, 2);
+  assert.equal(chunks[0].startLine, 1);
+  assert.equal(chunks[0].endLine, 3);
+  assert.equal(chunks[1].startLine, 4);
+  assert.equal(chunks[1].endLine, 5);
+
+  const viz = new Visualizer({ theme: "pastel" });
+  const ansi = viz.renderAnsi(chunks, src);
+  assert.ok(ansi.includes("\x1b[38;2;"));
+  assert.ok(ansi.includes("def first():"));
+
+  const html = viz.renderHtml(chunks, src, "JS <Demo>");
+  assert.ok(html.includes("<title>JS &lt;Demo&gt;</title>"));
+  assert.ok(html.includes("def second():"));
+
+  // UTF-16 surrogate pairs + overlap reconstruction without fullText
+  const u = "🦀 café naïve こんにちは世界!";
+  const ov = new TokenChunker({ tokenizer: "characters", chunkSize: 8, chunkOverlap: 3 }).chunk(u);
+  const darkHtml = new Visualizer({ colors: ["#ff0000", "#00ff00"], dark: true }).renderHtml(ov);
+  assert.ok(darkHtml.includes("(Overlap)"));
+  assert.ok(darkHtml.includes("🦀"));
 });

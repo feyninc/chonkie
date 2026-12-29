@@ -10,8 +10,8 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use chonkie_core::{
-    CodeChunker, Error, Include, Language, LanguageSpec, Level, Overlap, RecursiveChunker,
-    SentenceChunker, TokenChunker, Tokenizer,
+    Chunk, CodeChunker, Error, Include, Language, LanguageSpec, Level, Overlap, RecursiveChunker,
+    SentenceChunker, TokenChunker, Tokenizer, Visualizer,
 };
 use napi::NapiRaw;
 use napi::bindgen_prelude::*;
@@ -190,6 +190,8 @@ pub struct JsCodeChunk {
     pub end_index: u32,
     pub token_count: u32,
     pub context: Vec<String>,
+    pub start_line: u32,
+    pub end_line: u32,
 }
 
 /// One delimiter level for `RecursiveChunker`.
@@ -564,6 +566,8 @@ impl JsCodeChunker {
                     end_index,
                     token_count: cc.chunk.token_count as u32,
                     context: cc.context.into_iter().map(str::to_owned).collect(),
+                    start_line: cc.start_line as u32,
+                    end_line: cc.end_line as u32,
                 }
             })
             .collect())
@@ -579,6 +583,170 @@ impl JsCodeChunker {
                 Ok(convert_chunks(t, chunks))
             })
             .collect()
+    }
+}
+
+/// Options for `new Visualizer(options?)`.
+#[napi(object)]
+pub struct VisualizerOptions {
+    /// Built-in theme name (`"pastel"`, `"tiktokenizer"`, `"ocean_breeze"`,
+    /// `"pastel_dark"`, `"tiktokenizer_dark"`, `"midnight"`).
+    pub theme: Option<String>,
+    /// Custom list of hex colors (overrides `theme`).
+    pub colors: Option<Vec<String>>,
+    /// Use dark background/light text when using custom `colors`.
+    pub dark: Option<bool>,
+}
+
+fn utf16_to_byte_offsets(text: &str) -> Vec<usize> {
+    let mut map = Vec::new();
+    for (b, ch) in text.char_indices() {
+        for _ in 0..ch.len_utf16() {
+            map.push(b);
+        }
+    }
+    map.push(text.len());
+    map
+}
+
+fn reconstruct_js_text(chunks: &[JsChunk]) -> String {
+    let mut sorted: Vec<&JsChunk> = chunks.iter().collect();
+    sorted.sort_by_key(|c| c.start_index);
+    let mut out = String::new();
+    let mut last_end = 0usize;
+    for c in sorted {
+        let s = c.start_index as usize;
+        let e = c.end_index as usize;
+        if s >= last_end {
+            out.push_str(&c.text);
+            last_end = e;
+        } else if e > last_end {
+            let skip = last_end - s;
+            let map = utf16_to_byte_offsets(&c.text);
+            let byte_skip = map[skip.min(map.len() - 1)];
+            out.push_str(&c.text[byte_skip..]);
+            last_end = e;
+        }
+    }
+    out
+}
+
+fn build_core_chunks<'a>(text: &'a str, chunks: &[JsChunk]) -> Vec<Chunk<'a>> {
+    let map = utf16_to_byte_offsets(text);
+    let max_u16 = map.len() - 1;
+    chunks
+        .iter()
+        .map(|c| {
+            let s = map[(c.start_index as usize).min(max_u16)];
+            let e = map[(c.end_index as usize).min(max_u16)].max(s);
+            Chunk {
+                text: &text[s..e],
+                start: s,
+                end: e,
+                token_count: c.token_count as usize,
+            }
+        })
+        .collect()
+}
+
+/// Zero-dependency chunk visualizer for terminal (24-bit ANSI) and standalone HTML.
+#[napi(js_name = "Visualizer")]
+pub struct JsVisualizer {
+    inner: Visualizer,
+}
+
+#[napi]
+impl JsVisualizer {
+    #[napi(constructor)]
+    pub fn new(options: Option<VisualizerOptions>) -> Result<Self> {
+        let inner = match options {
+            None => Visualizer::new(),
+            Some(opts) => {
+                if let Some(colors) = opts.colors {
+                    Visualizer::from_colors(&colors, opts.dark.unwrap_or(false))
+                        .map_err(to_napi_err)?
+                } else if let Some(theme) = opts.theme {
+                    Visualizer::from_theme(&theme).map_err(to_napi_err)?
+                } else {
+                    Visualizer::new()
+                }
+            }
+        };
+        Ok(Self { inner })
+    }
+
+    #[napi]
+    pub fn render_ansi(&self, chunks: Vec<JsChunk>, full_text: Option<String>) -> String {
+        let reconstructed;
+        let text = match full_text.as_deref() {
+            Some(t) => t,
+            None => {
+                reconstructed = reconstruct_js_text(&chunks);
+                &reconstructed
+            }
+        };
+        let core = build_core_chunks(text, &chunks);
+        self.inner.render_ansi(&core, Some(text))
+    }
+
+    #[napi]
+    pub fn render_html(
+        &self,
+        chunks: Vec<JsChunk>,
+        full_text: Option<String>,
+        title: Option<String>,
+    ) -> String {
+        let reconstructed;
+        let text = match full_text.as_deref() {
+            Some(t) => t,
+            None => {
+                reconstructed = reconstruct_js_text(&chunks);
+                &reconstructed
+            }
+        };
+        let core = build_core_chunks(text, &chunks);
+        self.inner.render_html(
+            &core,
+            Some(text),
+            title.as_deref().unwrap_or("Chunk Visualization"),
+        )
+    }
+
+    #[napi]
+    pub fn print(&self, chunks: Vec<JsChunk>, full_text: Option<String>) {
+        let ansi = self.render_ansi(chunks, full_text);
+        if ansi.is_empty() {
+            println!("No chunks to visualize.");
+        } else {
+            println!("{ansi}");
+        }
+    }
+
+    #[napi]
+    pub fn save(
+        &self,
+        filename: String,
+        chunks: Vec<JsChunk>,
+        full_text: Option<String>,
+        title: Option<String>,
+    ) -> Result<()> {
+        let reconstructed;
+        let text = match full_text.as_deref() {
+            Some(t) => t,
+            None => {
+                reconstructed = reconstruct_js_text(&chunks);
+                &reconstructed
+            }
+        };
+        let core = build_core_chunks(text, &chunks);
+        self.inner
+            .save_html(
+                filename,
+                &core,
+                Some(text),
+                title.as_deref().unwrap_or("Chunk Visualization"),
+            )
+            .map_err(|e| napi::Error::new(Status::GenericFailure, e.to_string()))
     }
 }
 

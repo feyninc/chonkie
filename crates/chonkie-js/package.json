@@ -1,12 +1,21 @@
 {
   "name": "chonkie",
-  "version": "2.0.0-rc0",
+  "version": "2.0.0-rc1",
   "description": "Small, fast, correct text chunking",
   "license": "MIT",
   "main": "index.js",
+  "module": "index.mjs",
   "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs",
+      "require": "./index.js"
+    }
+  },
   "files": [
     "index.js",
+    "index.mjs",
     "index.d.ts",
     "prebuilds/*.node"
   ],

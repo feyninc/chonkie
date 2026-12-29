@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use chonkie_core::{
-    CodeChunker, Error, Include, Language, LanguageSpec, Level, Overlap, RecursiveChunker,
-    SentenceChunker, TokenChunker, Tokenizer,
+    Chunk, CodeChunker, Error, Include, Language, LanguageSpec, Level, Overlap, RecursiveChunker,
+    SentenceChunker, TokenChunker, Tokenizer, Visualizer,
 };
 use pyo3::create_exception;
 use pyo3::exceptions::{PyTypeError, PyValueError};
@@ -152,6 +152,8 @@ struct OwnedChunk {
 struct OwnedCodeChunk {
     chunk: OwnedChunk,
     context: Vec<String>,
+    start_line: usize,
+    end_line: usize,
 }
 
 fn convert_chunks(text: &str, chunks: Vec<chonkie_core::Chunk<'_>>) -> Vec<OwnedChunk> {
@@ -239,6 +241,10 @@ struct PyCodeChunk {
     chunk: PyChunk,
     #[pyo3(get)]
     context: Vec<String>,
+    #[pyo3(get)]
+    start_line: usize,
+    #[pyo3(get)]
+    end_line: usize,
 }
 
 #[pymethods]
@@ -809,6 +815,8 @@ impl PyCodeChunker {
                                     token_count: cc.chunk.token_count,
                                 },
                                 context: cc.context.into_iter().map(str::to_owned).collect(),
+                                start_line: cc.start_line,
+                                end_line: cc.end_line,
                             }
                         })
                         .collect(),
@@ -825,6 +833,8 @@ impl PyCodeChunker {
                     token_count: cc.chunk.token_count,
                 },
                 context: cc.context,
+                start_line: cc.start_line,
+                end_line: cc.end_line,
             })
             .collect())
     }
@@ -862,6 +872,183 @@ impl PyCodeChunker {
     }
 }
 
+/// Zero-dependency chunk visualizer for terminal (24-bit ANSI) and standalone HTML.
+#[pyclass(name = "Visualizer")]
+struct PyVisualizer {
+    inner: Visualizer,
+}
+
+fn char_to_byte_offsets(text: &str) -> Vec<usize> {
+    let mut map: Vec<usize> = text.char_indices().map(|(b, _)| b).collect();
+    map.push(text.len());
+    map
+}
+
+fn extract_viz_chunks(chunks: &Bound<'_, PyAny>) -> PyResult<Vec<OwnedChunk>> {
+    let mut out = Vec::new();
+    for item in chunks.try_iter()? {
+        let item = item?;
+        if let Ok(c) = item.extract::<PyRef<'_, PyChunk>>() {
+            out.push(OwnedChunk {
+                text: c.text.clone(),
+                start_index: c.start_index,
+                end_index: c.end_index,
+                token_count: c.token_count,
+            });
+        } else if let Ok(cc) = item.extract::<PyRef<'_, PyCodeChunk>>() {
+            out.push(OwnedChunk {
+                text: cc.chunk.text.clone(),
+                start_index: cc.chunk.start_index,
+                end_index: cc.chunk.end_index,
+                token_count: cc.chunk.token_count,
+            });
+        } else {
+            return Err(PyTypeError::new_err(
+                "chunks must be a sequence of Chunk or CodeChunk objects",
+            ));
+        }
+    }
+    Ok(out)
+}
+
+fn reconstruct_py_text(chunks: &[OwnedChunk]) -> String {
+    let mut sorted: Vec<&OwnedChunk> = chunks.iter().collect();
+    sorted.sort_by_key(|c| c.start_index);
+    let mut out = String::new();
+    let mut last_end = 0usize;
+    for c in sorted {
+        if c.start_index >= last_end {
+            out.push_str(&c.text);
+            last_end = c.end_index;
+        } else if c.end_index > last_end {
+            let skip = last_end - c.start_index;
+            let suffix: String = c.text.chars().skip(skip).collect();
+            out.push_str(&suffix);
+            last_end = c.end_index;
+        }
+    }
+    out
+}
+
+fn build_core_chunks<'a>(text: &'a str, owned: &[OwnedChunk]) -> Vec<Chunk<'a>> {
+    let map = char_to_byte_offsets(text);
+    let max_char = map.len() - 1;
+    owned
+        .iter()
+        .map(|c| {
+            let s = map[c.start_index.min(max_char)];
+            let e = map[c.end_index.min(max_char)].max(s);
+            Chunk {
+                text: &text[s..e],
+                start: s,
+                end: e,
+                token_count: c.token_count,
+            }
+        })
+        .collect()
+}
+
+#[pymethods]
+impl PyVisualizer {
+    #[new]
+    #[pyo3(signature = (theme = None, dark = false))]
+    fn new(theme: Option<&Bound<'_, PyAny>>, dark: bool) -> PyResult<Self> {
+        let inner = match theme {
+            None => Visualizer::new(),
+            Some(v) => {
+                if let Ok(name) = v.extract::<&str>() {
+                    Visualizer::from_theme(name).map_err(to_py_err)?
+                } else if let Ok(colors) = v.extract::<Vec<String>>() {
+                    Visualizer::from_colors(&colors, dark).map_err(to_py_err)?
+                } else {
+                    return Err(PyTypeError::new_err(
+                        "theme must be a theme name str or a list[str] of hex colors",
+                    ));
+                }
+            }
+        };
+        Ok(Self { inner })
+    }
+
+    /// Return chunks rendered with 24-bit ANSI background colors.
+    #[pyo3(signature = (chunks, full_text = None))]
+    fn render_ansi(&self, chunks: &Bound<'_, PyAny>, full_text: Option<&str>) -> PyResult<String> {
+        let owned = extract_viz_chunks(chunks)?;
+        let reconstructed;
+        let text = match full_text {
+            Some(t) => t,
+            None => {
+                reconstructed = reconstruct_py_text(&owned);
+                &reconstructed
+            }
+        };
+        let core = build_core_chunks(text, &owned);
+        Ok(self.inner.render_ansi(&core, Some(text)))
+    }
+
+    /// Return chunks rendered as a standalone HTML document.
+    #[pyo3(signature = (chunks, full_text = None, title = "Chunk Visualization"))]
+    fn render_html(
+        &self,
+        chunks: &Bound<'_, PyAny>,
+        full_text: Option<&str>,
+        title: &str,
+    ) -> PyResult<String> {
+        let owned = extract_viz_chunks(chunks)?;
+        let reconstructed;
+        let text = match full_text {
+            Some(t) => t,
+            None => {
+                reconstructed = reconstruct_py_text(&owned);
+                &reconstructed
+            }
+        };
+        let core = build_core_chunks(text, &owned);
+        Ok(self.inner.render_html(&core, Some(text), title))
+    }
+
+    /// Print colored chunks directly to stdout.
+    #[pyo3(signature = (chunks, full_text = None))]
+    fn print(&self, chunks: &Bound<'_, PyAny>, full_text: Option<&str>) -> PyResult<()> {
+        let ansi = self.render_ansi(chunks, full_text)?;
+        if ansi.is_empty() {
+            println!("No chunks to visualize.");
+        } else {
+            println!("{ansi}");
+        }
+        Ok(())
+    }
+
+    /// Save the standalone HTML visualization to `filename` (appending `.html` if missing).
+    #[pyo3(signature = (filename, chunks, full_text = None, title = "Chunk Visualization"))]
+    fn save(
+        &self,
+        filename: &str,
+        chunks: &Bound<'_, PyAny>,
+        full_text: Option<&str>,
+        title: &str,
+    ) -> PyResult<()> {
+        let owned = extract_viz_chunks(chunks)?;
+        let reconstructed;
+        let text = match full_text {
+            Some(t) => t,
+            None => {
+                reconstructed = reconstruct_py_text(&owned);
+                &reconstructed
+            }
+        };
+        let core = build_core_chunks(text, &owned);
+        self.inner
+            .save_html(filename, &core, Some(text), title)
+            .map_err(|e| ChonkieError::new_err(e.to_string()))
+    }
+
+    #[pyo3(signature = (chunks, full_text = None))]
+    fn __call__(&self, chunks: &Bound<'_, PyAny>, full_text: Option<&str>) -> PyResult<()> {
+        self.print(chunks, full_text)
+    }
+}
+
 #[pymodule]
 fn chonkie(py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
@@ -875,5 +1062,6 @@ fn chonkie(py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PySentenceChunker>()?;
     m.add_class::<PyRecursiveChunker>()?;
     m.add_class::<PyCodeChunker>()?;
+    m.add_class::<PyVisualizer>()?;
     Ok(())
 }

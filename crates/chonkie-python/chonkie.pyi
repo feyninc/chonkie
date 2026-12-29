@@ -32,6 +32,10 @@ class CodeChunk:
     @property
     def context(self) -> list[str]: ...
     @property
+    def start_line(self) -> int: ...
+    @property
+    def end_line(self) -> int: ...
+    @property
     def text(self) -> str: ...
     @property
     def start_index(self) -> int: ...
@@ -147,3 +151,38 @@ class CodeChunker:
     def __call__(self, text: str) -> list[Chunk]: ...
     @overload
     def __call__(self, text: Sequence[str]) -> list[list[Chunk]]: ...
+
+class Visualizer:
+    def __init__(
+        self,
+        theme: str | Sequence[str] | None = None,
+        dark: bool = False,
+    ) -> None: ...
+    def render_ansi(
+        self,
+        chunks: Sequence[Chunk | CodeChunk],
+        full_text: str | None = None,
+    ) -> str: ...
+    def render_html(
+        self,
+        chunks: Sequence[Chunk | CodeChunk],
+        full_text: str | None = None,
+        title: str = "Chunk Visualization",
+    ) -> str: ...
+    def print(
+        self,
+        chunks: Sequence[Chunk | CodeChunk],
+        full_text: str | None = None,
+    ) -> None: ...
+    def save(
+        self,
+        filename: str,
+        chunks: Sequence[Chunk | CodeChunk],
+        full_text: str | None = None,
+        title: str = "Chunk Visualization",
+    ) -> None: ...
+    def __call__(
+        self,
+        chunks: Sequence[Chunk | CodeChunk],
+        full_text: str | None = None,
+    ) -> None: ...

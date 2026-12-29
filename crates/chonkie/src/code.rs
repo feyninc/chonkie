@@ -68,11 +68,13 @@ pub struct LanguageSpec {
 }
 
 /// A code chunk paired with its zero-copy enclosing scope headers
-/// (e.g. `["class AuthService:"]` or `["impl Parser {"]`).
+/// (e.g. `["class AuthService:"]` or `["impl Parser {"]`) and 1-based line numbers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CodeChunk<'a> {
     pub chunk: Chunk<'a>,
     pub context: Vec<&'a str>,
+    pub start_line: usize,
+    pub end_line: usize,
 }
 
 impl LanguageSpec {
@@ -554,9 +556,13 @@ impl CodeChunker {
         if !self.over(text)? {
             let count = self.tokenizer.count(text)?;
             if count <= self.chunk_size {
+                let newlines = newline_offsets(text);
+                let (start_line, end_line) = line_range(&newlines, 0, text.len());
                 return Ok(vec![CodeChunk {
                     chunk: Chunk::new(text, 0, text.len(), count),
                     context: Vec::new(),
+                    start_line,
+                    end_line,
                 }]);
             }
         }
@@ -830,6 +836,7 @@ impl CodeChunker {
         };
         counter.finish()?;
 
+        let newlines = newline_offsets(text);
         let mut chunks = Vec::with_capacity(packed.len());
         for c in packed {
             let lo = units.partition_point(|u| u.start < c.start);
@@ -839,9 +846,12 @@ impl CodeChunker {
             } else {
                 Vec::new()
             };
+            let (start_line, end_line) = line_range(&newlines, c.start, c.end);
             chunks.push(CodeChunk {
                 chunk: Chunk::new(text, c.start, c.end, c.token_count),
                 context,
+                start_line,
+                end_line,
             });
         }
         Ok(chunks)
@@ -904,6 +914,20 @@ struct CodeItem {
     end: usize,
     body: Option<(usize, usize)>,
     header: Option<(usize, usize)>,
+}
+
+fn newline_offsets(text: &str) -> Vec<usize> {
+    memchr::memchr_iter(b'\n', text.as_bytes()).collect()
+}
+
+fn line_range(newlines: &[usize], start: usize, end: usize) -> (usize, usize) {
+    let start_line = newlines.partition_point(|&nl| nl < start) + 1;
+    let end_line = if end > start {
+        newlines.partition_point(|&nl| nl < end - 1) + 1
+    } else {
+        start_line
+    };
+    (start_line, end_line)
 }
 
 fn shared_context<'a>(units: &[Unit<'a>]) -> Vec<&'a str> {

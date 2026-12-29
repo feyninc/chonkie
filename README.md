@@ -47,7 +47,7 @@ What's gone? 👋 The semantic, neural, slumber, late and other chunkers, which 
 ## 🚧 Status
 
 > [!IMPORTANT]
-> **Chonkie `2.0.0-rc0` is out as a release candidate** for Rust, Python, JS/TS, CLI, and Docker! The v1.7 stable line lives on [`main`](https://github.com/feyninc/chonkie/tree/main) (`pip install "chonkie<2"`). The full v2 plan is in the [v2 RFC](https://github.com/feyninc/chonkie/issues/656).
+> **Chonkie `2.0.0-rc1` is out as a release candidate** for Rust, Python, JS/TS, CLI, and Docker! The v1.7 stable line lives on [`main`](https://github.com/feyninc/chonkie/tree/main) (`pip install "chonkie<2"`). The full v2 plan is in the [v2 RFC](https://github.com/feyninc/chonkie/issues/656).
 
 ## ✂️ Chunkers
 
@@ -83,10 +83,11 @@ uv add --prerelease=allow chonkie
 ```
 
 ```python
-from chonkie import RecursiveChunker
+from chonkie import RecursiveChunker, Visualizer
 
 chunker = RecursiveChunker(chunk_size=512)
 chunks = chunker("Chonkie the mighty hippo is here to help!")
+Visualizer().print(chunks)  # or Visualizer().save("chunks.html", chunks)
 ```
 
 ### 🟨 JS / TS (Node.js)
@@ -105,7 +106,7 @@ const chunks = chunker.chunk("Chonkie the mighty hippo is here to help!");
 ### 🦀 Rust
 
 ```bash
-cargo add chonkie@2.0.0-rc0
+cargo add chonkie@2.0.0-rc1
 ```
 
 ```rust
@@ -118,9 +119,10 @@ let chunks = chunker.chunk("Chonkie the mighty hippo is here to help!")?;
 ### 💻 CLI & 🐳 Docker
 
 ```bash
-cargo install chonkie-cli --version 2.0.0-rc0
+cargo install chonkie-cli --version 2.0.0-rc1
 
 echo "First sentence. Second sentence." | chonkie chunk --chunker sentence --chunk-size 64
+echo "First sentence. Second sentence." | chonkie chunk --chunker sentence --chunk-size 16 --format ansi
 chonkie serve --port 8000
 ```
 

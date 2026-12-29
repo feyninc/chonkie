@@ -13,17 +13,39 @@ function platformTag() {
   return `${platform}-${arch}`;
 }
 
-const localBuild = join(__dirname, "chonkie.node");
-if (existsSync(localBuild)) {
-  module.exports = require(localBuild);
-} else {
+function loadNative() {
+  const localBuild = join(__dirname, "chonkie.node");
+  if (existsSync(localBuild)) {
+    return require(localBuild);
+  }
   const tag = platformTag();
   const prebuilt = join(__dirname, "prebuilds", `chonkie.${tag}.node`);
   if (existsSync(prebuilt)) {
-    module.exports = require(prebuilt);
-  } else {
-    throw new Error(
-      `No native chonkie binary found for ${tag}. Checked ${localBuild} and ${prebuilt}.`,
-    );
+    return require(prebuilt);
   }
+  throw new Error(
+    `No native chonkie binary found for ${tag}. Checked ${localBuild} and ${prebuilt}.`,
+  );
 }
+
+const native = loadNative();
+
+const {
+  Tokenizer,
+  TokenChunker,
+  SentenceChunker,
+  RecursiveChunker,
+  CodeChunker,
+  Visualizer,
+  version,
+} = native;
+
+module.exports = {
+  Tokenizer,
+  TokenChunker,
+  SentenceChunker,
+  RecursiveChunker,
+  CodeChunker,
+  Visualizer,
+  version,
+};

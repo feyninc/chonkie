@@ -3,7 +3,7 @@ members = ["crates/chonkie", "crates/chonkie-python", "crates/chonkie-js", "crat
 resolver = "3"
 
 [workspace.package]
-version = "2.0.0-rc0"
+version = "2.0.0-rc1"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/feyninc/chonkie"

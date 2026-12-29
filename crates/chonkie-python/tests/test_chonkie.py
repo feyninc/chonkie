@@ -190,3 +190,34 @@ def test_tokenizer_count_and_errors():
 
     with pytest.raises(TypeError):
         TokenChunker("characters")(123)  # type: ignore[arg-type]
+
+
+def test_code_chunk_line_numbers_and_visualizer(tmp_path):
+    src = "def first():\n    return 1\n\ndef second():\n    return 2\n"
+    cc = CodeChunker("characters", chunk_size=30, language="python")
+    chunks = cc.chunk_with_context(src)
+    assert len(chunks) == 2
+    assert (chunks[0].start_line, chunks[0].end_line) == (1, 3)
+    assert (chunks[1].start_line, chunks[1].end_line) == (4, 5)
+
+    viz = chonkie.Visualizer("pastel")
+    ansi = viz.render_ansi(chunks, src)
+    assert "\x1b[38;2;" in ansi
+    assert "def first():" in ansi
+
+    html = viz.render_html(chunks, src, title="Code <Demo>")
+    assert "<title>Code &lt;Demo&gt;</title>" in html
+    assert "def second():" in html
+
+    out = tmp_path / "viz"
+    viz.save(str(out), chunks, src, title="Code <Demo>")
+    saved = (tmp_path / "viz.html").read_text(encoding="utf-8")
+    assert saved == html
+
+    # Unicode + overlap reconstruction without full_text
+    u = "🦀 café naïve こんにちは世界!"
+    ov = TokenChunker("characters", chunk_size=8, chunk_overlap=3).chunk(u)
+    html_u = chonkie.Visualizer(["#ff0000", "#00ff00"], dark=True).render_html(ov)
+    assert "(Overlap)" in html_u
+    assert "🦀" in html_u
+
