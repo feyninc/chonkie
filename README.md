@@ -5,6 +5,8 @@
 # 🦛 Chonkie ✨
 
 [![PyPI version](https://img.shields.io/pypi/v/chonkie.svg)](https://pypi.org/project/chonkie/)
+[![crates.io](https://img.shields.io/crates/v/chonkie.svg)](https://crates.io/crates/chonkie)
+[![npm](https://img.shields.io/npm/v/chonkie.svg)](https://www.npmjs.com/package/chonkie)
 [![License](https://img.shields.io/github/license/feyninc/chonkie.svg)](https://github.com/feyninc/chonkie/blob/v2/LICENSE)
 [![Documentation](https://img.shields.io/badge/docs-chonkie.ai-blue.svg)](https://docs.chonkie.ai)
 [![Downloads](https://static.pepy.tech/badge/chonkie)](https://pepy.tech/project/chonkie)
@@ -45,7 +47,7 @@ What's gone? 👋 The semantic, neural, slumber, late and other chunkers, which 
 ## 🚧 Status
 
 > [!IMPORTANT]
-> **Chonkie v2 is a rewrite in progress, and nothing on this branch is released yet.** The stable release is v1.7. Install it with `pip install "chonkie<2"`. Its code is on [`main`](https://github.com/feyninc/chonkie/tree/main) and its docs are at [docs.chonkie.ai](https://docs.chonkie.ai). The full plan is in the [v2 RFC](https://github.com/feyninc/chonkie/issues/656).
+> **Chonkie `2.0.0-rc0` is out as a release candidate** for Rust, Python, JS/TS, CLI, and Docker! The v1.7 stable line lives on [`main`](https://github.com/feyninc/chonkie/tree/main) (`pip install "chonkie<2"`). The full v2 plan is in the [v2 RFC](https://github.com/feyninc/chonkie/issues/656).
 
 ## ✂️ Chunkers
 
@@ -72,7 +74,62 @@ Every chunker holds these, backed by both the test suite and [Verus formal verif
 
 ## 📦 Installation
 
-Not published yet! 🥚 Python, JS/TS, CLI and Docker instructions will hatch here as each one ships. Until then, `pip install "chonkie<2"` gets you v1.7.
+### 🐍 Python
+
+```bash
+pip install --pre chonkie
+# or with uv
+uv add --prerelease=allow chonkie
+```
+
+```python
+from chonkie import RecursiveChunker
+
+chunker = RecursiveChunker(chunk_size=512)
+chunks = chunker("Chonkie the mighty hippo is here to help!")
+```
+
+### 🟨 JS / TS (Node.js)
+
+```bash
+npm install chonkie@next
+```
+
+```ts
+import { RecursiveChunker } from "chonkie";
+
+const chunker = new RecursiveChunker({ chunkSize: 512 });
+const chunks = chunker.chunk("Chonkie the mighty hippo is here to help!");
+```
+
+### 🦀 Rust
+
+```bash
+cargo add chonkie@2.0.0-rc0
+```
+
+```rust
+use chonkie::{RecursiveChunker, Tokenizer};
+
+let mut chunker = RecursiveChunker::new(Tokenizer::default()).chunk_size(512);
+let chunks = chunker.chunk("Chonkie the mighty hippo is here to help!")?;
+```
+
+### 💻 CLI & 🐳 Docker
+
+```bash
+cargo install chonkie-cli --version 2.0.0-rc0
+
+echo "First sentence. Second sentence." | chonkie chunk --chunker sentence --chunk-size 64
+chonkie serve --port 8000
+```
+
+Or run the HTTP server (`GET /health`, `POST /v1/chunk`, `POST /v1/count`) in Docker:
+
+```bash
+docker build -t chonkie .
+docker run -p 8000:8000 chonkie
+```
 
 ## 🤝 Contributing
 

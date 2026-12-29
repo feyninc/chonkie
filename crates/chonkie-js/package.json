@@ -1,6 +1,6 @@
 {
   "name": "chonkie",
-  "version": "2.0.0-alpha.0",
+  "version": "2.0.0-rc0",
   "description": "Small, fast, correct text chunking",
   "license": "MIT",
   "main": "index.js",
@@ -8,7 +8,7 @@
   "files": [
     "index.js",
     "index.d.ts",
-    "chonkie.node"
+    "prebuilds/*.node"
   ],
   "engines": {
     "node": ">=18"

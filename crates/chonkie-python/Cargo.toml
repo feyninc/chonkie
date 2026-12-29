@@ -19,4 +19,4 @@ extension-module = ["pyo3/extension-module"]
 
 [dependencies]
 chonkie-core = { package = "chonkie", path = "../chonkie", default-features = false }
-pyo3 = "0.29"
+pyo3 = { version = "0.29", features = ["abi3-py310"] }
