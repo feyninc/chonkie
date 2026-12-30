@@ -17,5 +17,5 @@ gpt2 = ["chonkie-core/gpt2"]
 
 [dependencies]
 chonkie-core = { package = "chonkie", path = "../chonkie", default-features = false }
-napi = { version = "2", default-features = false, features = ["napi8"] }
-napi-derive = "2"
+napi = { version = "3", default-features = false, features = ["napi8"] }
+napi-derive = "3"
