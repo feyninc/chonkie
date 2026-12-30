@@ -9,63 +9,46 @@
   },
   "favicon": "/favicon.ico",
   "navigation": {
-    "tabs": [
+    "groups": [
       {
-        "tab": "Welcome",
-        "icon": "hippo",
-        "groups": [
-          {
-            "group": "Welcome",
-            "pages": [
-              "common/welcome",
-              "common/concepts",
-              "common/migration"
-            ]
-          }
+        "group": "Getting Started",
+        "pages": [
+          "common/welcome",
+          "oss/quick-start",
+          "oss/installation",
+          "common/concepts",
+          "oss/tokenizers",
+          "common/migration"
         ]
       },
       {
-        "tab": "Documentation",
-        "icon": "book",
-        "groups": [
-          {
-            "group": "Getting Started",
-            "pages": [
-              "oss/quick-start",
-              "oss/installation",
-              "oss/tokenizers"
-            ]
-          },
-          {
-            "group": "Chunkers",
-            "pages": [
-              "oss/chunkers/overview",
-              "oss/chunkers/token-chunker",
-              "oss/chunkers/sentence-chunker",
-              "oss/chunkers/recursive-chunker",
-              "oss/chunkers/code-chunker"
-            ]
-          },
-          {
-            "group": "Visualizer",
-            "pages": [
-              "oss/utils/visualizer"
-            ]
-          },
-          {
-            "group": "CLI & Server",
-            "pages": [
-              "oss/api/cli",
-              "oss/api/server"
-            ]
-          },
-          {
-            "group": "Correctness & Releases",
-            "pages": [
-              "oss/verification",
-              "oss/changelog"
-            ]
-          }
+        "group": "Chunkers",
+        "pages": [
+          "oss/chunkers/overview",
+          "oss/chunkers/token-chunker",
+          "oss/chunkers/sentence-chunker",
+          "oss/chunkers/recursive-chunker",
+          "oss/chunkers/code-chunker"
+        ]
+      },
+      {
+        "group": "Visualizer",
+        "pages": [
+          "oss/utils/visualizer"
+        ]
+      },
+      {
+        "group": "CLI & Server",
+        "pages": [
+          "oss/api/cli",
+          "oss/api/server"
+        ]
+      },
+      {
+        "group": "Correctness & Releases",
+        "pages": [
+          "oss/verification",
+          "oss/changelog"
         ]
       }
     ],
