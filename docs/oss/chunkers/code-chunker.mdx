@@ -1,0 +1,57 @@
+---
+title: CodeChunker
+description: Zero-dependency structural code chunking with scope context, line numbers, and custom languages.
+icon: "code"
+---
+
+`CodeChunker` keeps functions, methods, classes, and their leading comments/docstrings/decorators/attributes together — without bundling heavy C tree-sitter grammars.
+
+- **12 built-in languages + `auto`:** `python`, `typescript`, `javascript`, `rust`, `go`, `java`, `c`, `cpp`, `csharp`, `html`, `css`, `markdown`, plus heuristic `auto` detection.
+- **String & comment protection:** Never splits inside strings, raw strings, template literals, block comments, or Markdown code fences.
+- **Enclosing scope `context` + 1-based line numbers:** `chunk_with_context` / `chunkWithContext` returns `context` (e.g. `["class AuthService:"]` or `["impl Parser {"]`) plus exact 1-based `start_line` and `end_line` (`startLine` / `endLine` in JS/TS).
+- **Custom languages:** Define any brace- or indent-scoped language with `LanguageSpec`.
+
+<Tabs>
+  <Tab title="Python">
+    ```python
+    from chonkie import CodeChunker, LanguageSpec
+
+    chunker = CodeChunker(language="python", chunk_size=512)
+    for c in chunker.chunk_with_context(source):
+        print(f"L{c.start_line}-{c.end_line} {c.context} ({c.token_count} tok)")
+
+    # Custom language (e.g. Zig):
+    zig = CodeChunker(
+        chunk_size=512,
+        spec=LanguageSpec(name="zig", kind="brace", line_comments=["//"], string_quotes="\"'"),
+    )
+    ```
+  </Tab>
+  <Tab title="JS / TS">
+    ```ts
+    import { CodeChunker } from "chonkie";
+
+    const chunker = new CodeChunker({ language: "typescript", chunkSize: 512 });
+    for (const c of chunker.chunkWithContext(source)) {
+      console.log(`L${c.startLine}-${c.endLine}`, c.context, c.tokenCount);
+    }
+    ```
+  </Tab>
+  <Tab title="Rust">
+    ```rust
+    use chonkie::{CodeChunker, Language, Tokenizer};
+
+    let mut chunker = CodeChunker::new(Tokenizer::default())
+        .language(Language::Rust)
+        .chunk_size(512);
+    for c in chunker.chunk_with_context(source)? {
+        println!("L{}-{} {:?} ({} tok)", c.start_line, c.end_line, c.context, c.chunk.token_count);
+    }
+    ```
+  </Tab>
+  <Tab title="CLI">
+    ```bash
+    chonkie chunk src/main.rs --chunker code --language rust --context --chunk-size 512
+    ```
+  </Tab>
+</Tabs>

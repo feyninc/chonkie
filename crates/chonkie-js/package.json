@@ -1,6 +1,6 @@
 {
   "name": "chonkie",
-  "version": "2.0.0-rc1",
+  "version": "2.0.0",
   "description": "Small, fast, correct text chunking",
   "license": "MIT",
   "main": "index.js",

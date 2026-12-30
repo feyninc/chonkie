@@ -1,0 +1,35 @@
+---
+title: Core Concepts & Guarantees
+description: How Chonkie represents chunks, offsets, token counts, and its five correctness guarantees.
+icon: "shield-check"
+---
+
+## The Five Guarantees
+
+Every chunker in Chonkie holds all five invariants — enforced across the integration test suite and verified in [Verus](/oss/verification):
+
+1. **Reconstruction:** With zero overlap, concatenating all `chunk.text` values reproduces the original source byte-for-byte.
+2. **Exact Offsets:** Slicing the source with `[start..end]` equals `chunk.text`, and indices are contiguous.
+3. **Exact Token Counts:** `token_count` matches the configured tokenizer and never exceeds `chunk_size` (except an unsplittable single character).
+4. **Determinism:** Identical input and configuration always produce identical chunks.
+5. **No Mangling:** Spaces, delimiters, and multi-byte Unicode codepoints are never dropped or split.
+
+## Language-Native Offsets
+
+Rust stores UTF-8 byte offsets, and each binding automatically converts them to that language's native string indexing so slicing always works — even on emoji surrogate pairs and CJK text:
+
+| Language | Offset fields | Unit | Invariant |
+| --- | --- | --- | --- |
+| **Rust** | `chunk.start`, `chunk.end` | UTF-8 bytes | `&text[chunk.start..chunk.end] == chunk.text` |
+| **Python** | `chunk.start_index`, `chunk.end_index` | Unicode codepoints | `text[c.start_index:c.end_index] == c.text` |
+| **JS / TS** | `chunk.startIndex`, `chunk.endIndex` | UTF-16 code units | `text.slice(c.startIndex, c.endIndex) === c.text` |
+| **CLI / HTTP** | `start`, `end` | UTF-8 bytes | Byte offsets into UTF-8 input |
+
+## Overlap
+
+`TokenChunker`, `SentenceChunker`, and `CodeChunker` support overlap configured as either:
+
+- **Token count** (e.g. `64` / `Overlap::Tokens(64)`): up to `N` tokens repeated from the end of the previous chunk.
+- **Fraction** (e.g. `0.1` / `Overlap::Fraction(0.1)`): fraction of `chunk_size` in `(0, 1)`.
+
+Overlap is validated up front (overlap must be strictly less than `chunk_size` / `< 1.0`) and counted inside `chunk_size` so Rule 3 always holds.

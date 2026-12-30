@@ -1,0 +1,29 @@
+---
+title: Welcome to Chonkie 2.0
+description: Small, fast, correct text chunking in Rust, Python, JS/TS, CLI, and Docker.
+icon: "hippo"
+---
+
+Chonkie is a small, fast, correct text chunking library built on a **139 KB Rust core** with native bindings for **Python**, **JS/TS (Node.js)**, a **CLI**, an **HTTP server**, and **Docker** — so every language produces the exact same chunks.
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="bolt" href="/oss/quick-start">
+    Chunk your first document in Python, TypeScript, Rust, or the CLI in 30 seconds.
+  </Card>
+  <Card title="The Four Chunkers" icon="scissors" href="/oss/chunkers/overview">
+    Token, Sentence, Recursive, and Code — built for speed and backed by formal verification.
+  </Card>
+  <Card title="Visualizer" icon="eye" href="/oss/utils/visualizer">
+    Inspect chunks and overlaps in 24-bit ANSI terminal color or standalone HTML.
+  </Card>
+  <Card title="Migrating from v1.x" icon="arrow-right" href="/common/migration">
+    Moving from Chonkie 1.7 to 2.0? See what changed and how to upgrade.
+  </Card>
+</CardGroup>
+
+## Why Chonkie 2.0?
+
+- **One Rust core, everywhere:** Python (`PyO3` / `maturin`), JS/TS (`napi-rs`), CLI, and HTTP server all wrap the same Rust core — zero reimplemented chunking logic.
+- **Four focused chunkers:** `TokenChunker`, `SentenceChunker`, `RecursiveChunker`, and `CodeChunker`. No bloat, no 30+ integration dependencies.
+- **Powered by `tokie`:** Uses [tokie](https://github.com/feyninc/tokie) to load any Hugging Face `tokenizer.json` (defaults to `tokiers/gpt2`, downloaded and cached on first use), plus a zero-download `Tokenizer.characters()` mode.
+- **Formally verified invariants:** Core partitioning, packing, overlap progress, and UTF-8 boundary proofs are verified with [Verus](/oss/verification) (`43 verified, 0 errors`).

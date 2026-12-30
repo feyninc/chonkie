@@ -1,0 +1,72 @@
+---
+title: Quick Start
+description: Start chunking text and code in Python, JS/TS, Rust, or the CLI.
+icon: "bolt"
+---
+
+<Tabs>
+  <Tab title="Python">
+    ```bash
+    pip install chonkie
+    ```
+
+    ```python
+    from chonkie import RecursiveChunker, Visualizer
+
+    chunker = RecursiveChunker(chunk_size=512)
+    chunks = chunker("Chonkie the mighty hippo is here to help!")
+
+    for chunk in chunks:
+        print(chunk.start_index, chunk.end_index, chunk.token_count, repr(chunk.text))
+
+    # Visualize in terminal or save standalone HTML
+    Visualizer().print(chunks)
+    Visualizer().save("chunks.html", chunks)
+    ```
+  </Tab>
+  <Tab title="JS / TS">
+    ```bash
+    npm install chonkie
+    ```
+
+    ```ts
+    import { RecursiveChunker, Visualizer } from "chonkie";
+
+    const chunker = new RecursiveChunker({ chunkSize: 512 });
+    const chunks = chunker.chunk("Chonkie the mighty hippo is here to help!");
+
+    for (const chunk of chunks) {
+      console.log(chunk.startIndex, chunk.endIndex, chunk.tokenCount, chunk.text);
+    }
+
+    new Visualizer({ theme: "pastel" }).print(chunks);
+    ```
+  </Tab>
+  <Tab title="Rust">
+    ```bash
+    cargo add chonkie
+    ```
+
+    ```rust
+    use chonkie::{RecursiveChunker, Tokenizer, Visualizer};
+
+    fn main() -> chonkie::Result<()> {
+        let mut chunker = RecursiveChunker::new(Tokenizer::default()).chunk_size(512);
+        let chunks = chunker.chunk("Chonkie the mighty hippo is here to help!")?;
+        println!("{}", Visualizer::new().render_ansi(&chunks, None));
+        Ok(())
+    }
+    ```
+  </Tab>
+  <Tab title="CLI">
+    ```bash
+    cargo install chonkie-cli
+
+    echo "First sentence. Second sentence." \
+      | chonkie chunk --chunker sentence --chunk-size 64
+
+    echo "First sentence. Second sentence." \
+      | chonkie chunk --chunker sentence --chunk-size 16 --format ansi
+    ```
+  </Tab>
+</Tabs>

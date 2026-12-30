@@ -1,0 +1,51 @@
+---
+title: TokenChunker
+description: Split text into fixed-size token windows with optional overlap.
+icon: "coins"
+---
+
+`TokenChunker` splits text into fixed-size windows of at most `chunk_size` tokens, with optional `chunk_overlap` (an integer token count or a fraction in `(0, 1)`).
+
+<Tabs>
+  <Tab title="Python">
+    ```python
+    from chonkie import TokenChunker
+
+    chunker = TokenChunker(chunk_size=512, chunk_overlap=64)
+    chunks = chunker("Your long document...")
+    batch = chunker(["Doc 1...", "Doc 2..."])
+    ```
+  </Tab>
+  <Tab title="JS / TS">
+    ```ts
+    import { TokenChunker } from "chonkie";
+
+    const chunker = new TokenChunker({ chunkSize: 512, chunkOverlap: 64 });
+    const chunks = chunker.chunk("Your long document...");
+    const batch = chunker.chunkBatch(["Doc 1...", "Doc 2..."]);
+    ```
+  </Tab>
+  <Tab title="Rust">
+    ```rust
+    use chonkie::{Overlap, TokenChunker, Tokenizer};
+
+    let mut chunker = TokenChunker::new(Tokenizer::default())
+        .chunk_size(512)
+        .chunk_overlap(Overlap::Tokens(64));
+    let chunks = chunker.chunk("Your long document...")?;
+    ```
+  </Tab>
+  <Tab title="CLI">
+    ```bash
+    chonkie chunk input.txt --chunker token --chunk-size 512 --chunk-overlap 64
+    ```
+  </Tab>
+</Tabs>
+
+## Parameters
+
+| Parameter | Default | Description |
+| --- | --- | --- |
+| `tokenizer` | `tokiers/gpt2` | `Tokenizer` instance, `"characters"`, HF repo name, or local path |
+| `chunk_size` | `2048` | Maximum tokens per chunk (must be `>= 1`) |
+| `chunk_overlap` | `0` | Integer tokens (`< chunk_size`) or float fraction in `[0, 1)` |

@@ -1,0 +1,57 @@
+---
+title: Visualizer
+description: Inspect chunks and overlaps with 24-bit ANSI terminal colors or standalone HTML.
+icon: "eye"
+---
+
+Chonkie 2.0 includes a **zero-dependency `Visualizer`** in the Rust core, exposed identically in Python, JS/TS, Rust, and the CLI (`--format ansi` / `--format html`).
+
+- **Overlap-aware:** Overlapping regions are automatically darkened and labeled `(Overlap)` in HTML tooltips.
+- **6 built-in themes:** Light (`pastel`, `tiktokenizer`, `ocean_breeze`) and dark (`pastel_dark`, `tiktokenizer_dark`, `midnight`), plus custom hex palettes.
+- **Standalone HTML:** Escapes all text, includes hover tooltips (`Chunk N | start..end | tokens`), and embeds the hippo SVG favicon.
+
+<img src="/assets/viz/viz-terminal.png" alt="Terminal ANSI chunk visualization" />
+<img src="/assets/viz/viz-html.png" alt="Standalone HTML chunk visualization" />
+
+<Tabs>
+  <Tab title="Python">
+    ```python
+    from chonkie import TokenChunker, Visualizer
+
+    chunks = TokenChunker(chunk_size=64, chunk_overlap=16)("Your document...")
+    viz = Visualizer("pastel")
+    viz.print(chunks)
+    viz.save("chunks.html", chunks, title="My Chunks")
+
+    # Custom hex palette:
+    custom = Visualizer(["#FFADAD", "#A0C4FF", "#CAFFBF"], dark=False)
+    html = custom.render_html(chunks)
+    ```
+  </Tab>
+  <Tab title="JS / TS">
+    ```ts
+    import { TokenChunker, Visualizer } from "chonkie";
+
+    const chunks = new TokenChunker({ chunkSize: 64, chunkOverlap: 16 }).chunk("Your document...");
+    const viz = new Visualizer({ theme: "pastel" });
+    viz.print(chunks);
+    viz.save("chunks.html", chunks, undefined, "My Chunks");
+    ```
+  </Tab>
+  <Tab title="Rust">
+    ```rust
+    use chonkie::{TokenChunker, Tokenizer, Visualizer};
+
+    let chunks = TokenChunker::new(Tokenizer::default()).chunk_size(64).chunk(text)?;
+    let viz = Visualizer::from_theme("pastel")?;
+    println!("{}", viz.render_ansi(&chunks, Some(text)));
+    viz.save_html("chunks.html", &chunks, Some(text), "My Chunks")?;
+    ```
+  </Tab>
+  <Tab title="CLI">
+    ```bash
+    chonkie chunk README.md --chunker recursive --chunk-size 128 --format ansi --theme pastel_dark
+    chonkie chunk README.md --chunker recursive --chunk-size 128 --format html > chunks.html
+    ```
+  </Tab>
+</Tabs>

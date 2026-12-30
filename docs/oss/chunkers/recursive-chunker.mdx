@@ -1,0 +1,65 @@
+---
+title: RecursiveChunker
+description: Split documents hierarchically from paragraphs down to words and characters.
+icon: "sitemap"
+---
+
+`RecursiveChunker` tries splitting at coarse structural boundaries first (`\n\n`, `\n`, sentence punctuation, spaces) and only descends to finer levels when a piece exceeds `chunk_size`. It uses SIMD delimiter search (`memchr`) and adaptive byte-per-token calibration for high throughput.
+
+<Tabs>
+  <Tab title="Python">
+    ```python
+    from chonkie import RecursiveChunker, RecursiveLevel
+
+    chunker = RecursiveChunker(chunk_size=512)
+    chunks = chunker(document)
+
+    # Custom hierarchy:
+    custom = RecursiveChunker(
+        chunk_size=512,
+        levels=[
+            RecursiveLevel(["\n## ", "\n### "], include="next"),
+            RecursiveLevel(["\n\n"], include="prev"),
+            RecursiveLevel(["\n"], include="prev"),
+            RecursiveLevel([" "], include="prev"),
+        ],
+    )
+    ```
+  </Tab>
+  <Tab title="JS / TS">
+    ```ts
+    import { RecursiveChunker } from "chonkie";
+
+    const chunker = new RecursiveChunker({ chunkSize: 512 });
+    const chunks = chunker.chunk(document);
+
+    const custom = new RecursiveChunker({
+      chunkSize: 512,
+      levels: [
+        { delimiters: ["\n## ", "\n### "], include: "next" },
+        { delimiters: ["\n\n"], include: "prev" },
+        { delimiters: [" "], include: "prev" },
+      ],
+    });
+    ```
+  </Tab>
+  <Tab title="Rust">
+    ```rust
+    use chonkie::{Include, Level, RecursiveChunker, Tokenizer};
+
+    let mut chunker = RecursiveChunker::new(Tokenizer::default())
+        .chunk_size(512)
+        .levels(vec![
+            Level::new(&["\n## ", "\n### "], Include::Next),
+            Level::new(&["\n\n"], Include::Prev),
+            Level::new(&[" "], Include::Prev),
+        ]);
+    let chunks = chunker.chunk(document)?;
+    ```
+  </Tab>
+  <Tab title="CLI">
+    ```bash
+    chonkie chunk README.md --chunker recursive --chunk-size 512
+    ```
+  </Tab>
+</Tabs>

@@ -1,0 +1,49 @@
+---
+title: Installation
+description: Install Chonkie for Python, Node.js / TypeScript, Rust, CLI, or Docker.
+icon: "download"
+---
+
+## Python
+
+Pre-built `cp310-abi3` wheels are published for Linux (`x86_64`, `aarch64`), macOS (`arm64`, `x86_64`), and Windows (`amd64`). Requires Python 3.10+.
+
+```bash
+pip install chonkie
+# or with uv
+uv add chonkie
+```
+
+## JS / TS (Node.js)
+
+Requires Node.js 18+. Includes pre-built native addons for macOS (`arm64`, `x64`), Linux (`x64`, `arm64`), and Windows (`x64`), with full TypeScript types and both ESM (`import { ... }`) and CommonJS (`require(...)`) support.
+
+```bash
+npm install chonkie
+```
+
+## Rust
+
+```bash
+cargo add chonkie
+```
+
+For offline/embedded use without Hugging Face Hub downloads, enable the `gpt2` feature (embeds `gpt2.tokie`, ~3.9 MB):
+
+```toml
+[dependencies]
+chonkie = { version = "2", default-features = false, features = ["gpt2"] }
+```
+
+## CLI & HTTP Server
+
+```bash
+cargo install chonkie-cli
+```
+
+## Docker
+
+```bash
+docker build -t chonkie .
+docker run -p 8000:8000 chonkie
+```

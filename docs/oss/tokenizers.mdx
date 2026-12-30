@@ -1,0 +1,58 @@
+---
+title: Tokenizers
+description: Configure token counting with tokie, Hugging Face tokenizer.json files, or character mode.
+icon: "font"
+---
+
+Chonkie uses [tokie](https://github.com/feyninc/tokie) for fast, exact token counting. By default, every chunker uses `tokiers/gpt2`, which is downloaded from Hugging Face Hub on first use and cached locally.
+
+## Modes
+
+| Mode | Description | Network required? |
+| --- | --- | --- |
+| **Default (`tokiers/gpt2`)** | Fast GPT-2 BPE tokenizer via `tokie`. | First run only (cached) |
+| **Pretrained repo** | Any Hugging Face repo with `tokenizer.json` (e.g. `tokiers/cl100k`, `tokiers/bert`). | First run only (cached) |
+| **Local file** | Load a local `.tokie` or `tokenizer.json` file. | No |
+| **JSON string** | Parse a `tokenizer.json` directly from memory. | No |
+| **Characters** | Count Unicode codepoints as tokens. Zero downloads. | No |
+
+<Tabs>
+  <Tab title="Python">
+    ```python
+    from chonkie import Tokenizer, RecursiveChunker
+
+    tok_chars = Tokenizer.characters()
+    tok_hf = Tokenizer.pretrained("tokiers/gpt2")
+    tok_file = Tokenizer.open("path/to/tokenizer.json")
+
+    print(tok_hf.count("Hello, Chonkie!"))
+    chunker = RecursiveChunker(tokenizer=tok_hf, chunk_size=512)
+    # Shorthand strings also work:
+    chunker = RecursiveChunker(tokenizer="characters", chunk_size=512)
+    ```
+  </Tab>
+  <Tab title="JS / TS">
+    ```ts
+    import { Tokenizer, RecursiveChunker } from "chonkie";
+
+    const tokChars = Tokenizer.characters();
+    const tokHf = Tokenizer.pretrained("tokiers/gpt2");
+    const tokFile = Tokenizer.open("path/to/tokenizer.json");
+
+    console.log(tokHf.count("Hello, Chonkie!"));
+    const chunker = new RecursiveChunker({ tokenizer: tokHf, chunkSize: 512 });
+    // Shorthand strings also work:
+    const fast = new RecursiveChunker({ tokenizer: "characters", chunkSize: 512 });
+    ```
+  </Tab>
+  <Tab title="Rust">
+    ```rust
+    use chonkie::Tokenizer;
+
+    let mut chars = Tokenizer::characters();
+    let mut gpt2 = Tokenizer::pretrained("tokiers/gpt2");
+    let mut local = Tokenizer::open("path/to/tokenizer.json")?;
+    let n = gpt2.count("Hello, Chonkie!")?;
+    ```
+  </Tab>
+</Tabs>

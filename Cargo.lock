@@ -136,7 +136,7 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "chonkie"
-version = "2.0.0-rc1"
+version = "2.0.0"
 dependencies = [
  "memchr",
  "tokie",
@@ -144,7 +144,7 @@ dependencies = [
 
 [[package]]
 name = "chonkie-cli"
-version = "2.0.0-rc1"
+version = "2.0.0"
 dependencies = [
  "chonkie",
  "clap",
@@ -155,7 +155,7 @@ dependencies = [
 
 [[package]]
 name = "chonkie-js"
-version = "2.0.0-rc1"
+version = "2.0.0"
 dependencies = [
  "chonkie",
  "napi",
@@ -164,7 +164,7 @@ dependencies = [
 
 [[package]]
 name = "chonkie-python"
-version = "2.0.0-rc1"
+version = "2.0.0"
 dependencies = [
  "chonkie",
  "pyo3",

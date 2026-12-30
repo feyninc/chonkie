@@ -1,0 +1,18 @@
+---
+title: Changelog
+description: Release history for Chonkie 2.0.
+icon: "clock-rotate-left"
+---
+
+## 2.0.0
+
+Chonkie 2.0 is a ground-up rewrite built on a small (~139 KB), fast, formally verified Rust core with native bindings for Python, JS/TS, CLI, HTTP server, and Docker.
+
+### Highlights
+- **Rust core (`chonkie`):** Four focused chunkers (`TokenChunker`, `SentenceChunker`, `RecursiveChunker`, `CodeChunker`) with SIMD delimiter search (`memchr`) and `tokie` tokenization.
+- **Structural `CodeChunker`:** Zero-dependency per-language scanner for 12 languages + `auto` + custom `LanguageSpec`, zero-copy enclosing scope `context`, and 1-based `start_line` / `end_line`.
+- **Zero-dependency `Visualizer`:** 24-bit ANSI terminal output and standalone HTML with overlap darkening, hover tooltips, 6 themes, and custom hex palettes.
+- **Python bindings (`pip install chonkie`):** PyO3 + maturin `cp310-abi3` wheels for Linux/macOS/Windows, GIL release via `py.detach`, and exact Unicode codepoint offsets.
+- **JS / TS bindings (`npm install chonkie`):** `napi-rs` native prebuilds for all 5 platforms, TypeScript types, both ESM named imports and CommonJS, and exact UTF-16 code-unit offsets.
+- **CLI, HTTP server & Docker (`chonkie-cli`):** `chonkie chunk` (`json`, `jsonl`, `text`, `ansi`, `html`), `chonkie count`, `chonkie serve`, and `Dockerfile`.
+- **Formal verification:** Hybrid Verus kernel directly in `crates/chonkie/src/verified/` (`43 verified, 0 errors`).

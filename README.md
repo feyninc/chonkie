@@ -47,7 +47,7 @@ What's gone? 👋 The semantic, neural, slumber, late and other chunkers, which 
 ## 🚧 Status
 
 > [!IMPORTANT]
-> **Chonkie `2.0.0-rc1` is out as a release candidate** for Rust, Python, JS/TS, CLI, and Docker! The v1.7 stable line lives on [`main`](https://github.com/feyninc/chonkie/tree/main) (`pip install "chonkie<2"`). The full v2 plan is in the [v2 RFC](https://github.com/feyninc/chonkie/issues/656).
+> **Chonkie `2.0.0` is out!** Available for Rust, Python, JS/TS, CLI, and Docker, with full documentation at [docs.chonkie.ai](https://docs.chonkie.ai). The v1.7 stable line lives on [`v1.7`](https://github.com/feyninc/chonkie/tree/v1.7) (`pip install "chonkie<2"`). The full v2 plan is in the [v2 RFC](https://github.com/feyninc/chonkie/issues/656).
 
 ## ✂️ Chunkers
 
@@ -77,9 +77,9 @@ Every chunker holds these, backed by both the test suite and [Verus formal verif
 ### 🐍 Python
 
 ```bash
-pip install --pre chonkie
+pip install chonkie
 # or with uv
-uv add --prerelease=allow chonkie
+uv add chonkie
 ```
 
 ```python
@@ -93,7 +93,7 @@ Visualizer().print(chunks)  # or Visualizer().save("chunks.html", chunks)
 ### 🟨 JS / TS (Node.js)
 
 ```bash
-npm install chonkie@next
+npm install chonkie
 ```
 
 ```ts
@@ -106,7 +106,7 @@ const chunks = chunker.chunk("Chonkie the mighty hippo is here to help!");
 ### 🦀 Rust
 
 ```bash
-cargo add chonkie@2.0.0-rc1
+cargo add chonkie
 ```
 
 ```rust
@@ -119,7 +119,7 @@ let chunks = chunker.chunk("Chonkie the mighty hippo is here to help!")?;
 ### 💻 CLI & 🐳 Docker
 
 ```bash
-cargo install chonkie-cli --version 2.0.0-rc1
+cargo install chonkie-cli
 
 echo "First sentence. Second sentence." | chonkie chunk --chunker sentence --chunk-size 64
 echo "First sentence. Second sentence." | chonkie chunk --chunker sentence --chunk-size 16 --format ansi

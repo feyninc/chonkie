@@ -1,0 +1,164 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "palm",
+  "name": "Chonkie",
+  "colors": {
+    "primary": "#1a1a1a",
+    "light": "#faf6e3",
+    "dark": "#77c775"
+  },
+  "favicon": "/favicon.ico",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Welcome",
+        "icon": "hippo",
+        "groups": [
+          {
+            "group": "Welcome",
+            "pages": [
+              "common/welcome",
+              "common/concepts",
+              "common/migration"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Documentation",
+        "icon": "book",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "oss/quick-start",
+              "oss/installation",
+              "oss/tokenizers"
+            ]
+          },
+          {
+            "group": "Chunkers",
+            "pages": [
+              "oss/chunkers/overview",
+              "oss/chunkers/token-chunker",
+              "oss/chunkers/sentence-chunker",
+              "oss/chunkers/recursive-chunker",
+              "oss/chunkers/code-chunker"
+            ]
+          },
+          {
+            "group": "Visualizer",
+            "pages": [
+              "oss/utils/visualizer"
+            ]
+          },
+          {
+            "group": "CLI & Server",
+            "pages": [
+              "oss/api/cli",
+              "oss/api/server"
+            ]
+          },
+          {
+            "group": "Correctness & Releases",
+            "pages": [
+              "oss/verification",
+              "oss/changelog"
+            ]
+          }
+        ]
+      }
+    ],
+    "global": {
+      "anchors": [
+        {
+          "anchor": "Discord",
+          "href": "https://discord.gg/Q6zkP8w6ur",
+          "icon": "discord"
+        },
+        {
+          "anchor": "Contact",
+          "href": "mailto:support@chonkie.ai",
+          "icon": "envelope"
+        }
+      ]
+    }
+  },
+  "styling": {
+    "codeblocks": "system"
+  },
+  "logo": {
+    "light": "/assets/logo/chonkie_logo_horizontal_large.png",
+    "dark": "/assets/logo/chonkie_logo_horizontal_large.png"
+  },
+  "appearance": {
+    "default": "light",
+    "strict": false
+  },
+  "background": {
+    "color": {
+      "light": "#faf6e3",
+      "dark": "#1a1a1a"
+    }
+  },
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/feyninc/chonkie"
+    },
+    "links": []
+  },
+  "seo": {
+    "metatags": {
+      "og:site_map": "Chonkie Documentation",
+      "og:title": "Chonkie Documentation",
+      "og:description": "Small, fast, correct text chunking in Rust, Python, JS/TS, CLI, and Docker.",
+      "og:url": "https://docs.chonkie.ai",
+      "og:image": "/assets/logo/chonkie_logo_white_bg_brown.png",
+      "og:logo": "/assets/logo/chonkie_logo_horizontal_large.png",
+      "article:publisher": "https://github.com/feyninc",
+      "twitter:title": "Chonkie Documentation",
+      "twitter:description": "Small, fast, correct text chunking in Rust, Python, JS/TS, CLI, and Docker.",
+      "twitter:site": "https://docs.chonkie.ai",
+      "twitter:image": "/assets/logo/chonkie_logo_white_bg_brown.png"
+    },
+    "indexing": "navigable"
+  },
+  "footer": {
+    "socials": {
+      "website": "https://chonkie.ai/",
+      "github": "https://github.com/feyninc/chonkie",
+      "x": "https://x.com/ChonkieAI",
+      "discord": "https://discord.com/invite/Q6zkP8w6ur"
+    }
+  },
+  "contextual": {
+    "options": [
+      "copy",
+      "view",
+      "chatgpt",
+      "claude",
+      "perplexity",
+      {
+        "title": "Share on X",
+        "description": "Share this documentation page on X",
+        "icon": "x-twitter",
+        "href": {
+          "base": "https://x.com/intent/tweet",
+          "query": [
+            {
+              "key": "text",
+              "value": "Check out Chonkie docs: $page"
+            }
+          ]
+        }
+      },
+      {
+        "title": "Report an Issue",
+        "description": "Report documentation issues or suggest improvements on GitHub",
+        "icon": "github",
+        "href": "https://github.com/feyninc/chonkie/issues/new"
+      }
+    ]
+  }
+}

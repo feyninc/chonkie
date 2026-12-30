@@ -1,0 +1,52 @@
+---
+title: CLI
+description: Chunk files or stdin, count tokens, and visualize chunks from the terminal.
+icon: "terminal"
+---
+
+Install the single-binary Rust CLI:
+
+```bash
+cargo install chonkie-cli
+```
+
+## `chonkie chunk`
+
+Chunk a file or `stdin` with any of the four chunkers:
+
+```bash
+# JSON output (default)
+chonkie chunk document.md --chunker recursive --chunk-size 512
+
+# JSON Lines from stdin
+cat article.txt | chonkie chunk --chunker sentence --chunk-size 256 --chunk-overlap 0.1 --format jsonl
+
+# Code chunking with scope headers and 1-based line numbers
+chonkie chunk src/main.rs --chunker code --language rust --context --chunk-size 512
+
+# Visualize directly in the terminal (24-bit ANSI) or emit standalone HTML
+chonkie chunk article.txt --chunker sentence --chunk-size 128 --format ansi --theme pastel_dark
+chonkie chunk article.txt --chunker sentence --chunk-size 128 --format html > chunks.html
+```
+
+### Flags
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--chunker` | `recursive` | `token`, `sentence`, `recursive`, or `code` |
+| `--chunk-size` | `2048` | Maximum tokens per chunk |
+| `--chunk-overlap` | `0` | Integer tokens or fraction in `(0, 1)` |
+| `--tokenizer` | `tokiers/gpt2` | `characters`, HF repo, or local `.tokie`/`tokenizer.json` path |
+| `--language` | `auto` | Language for `--chunker code` |
+| `--context` | `false` | Include enclosing scope `context` headers for `--chunker code` |
+| `--format` | `json` | `json`, `jsonl`, `text`, `ansi`, or `html` |
+| `--theme` | `pastel` | Visualizer theme for `--format ansi` or `--format html` |
+
+## `chonkie count`
+
+Count exact tokens in a file or `stdin`:
+
+```bash
+echo "Hello, Chonkie!" | chonkie count
+chonkie count document.md --tokenizer characters
+```

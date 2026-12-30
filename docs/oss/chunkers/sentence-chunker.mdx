@@ -1,0 +1,56 @@
+---
+title: SentenceChunker
+description: Split prose on smart sentence boundaries with optional whole-sentence overlap.
+icon: "align-left"
+---
+
+`SentenceChunker` detects sentence boundaries without splitting on abbreviations (`Dr.`, `e.g.`, `U.S.`, `J. K.`), decimals (`3.14`), or ellipses before lowercase words, while properly handling closing quotes/brackets (`"Hello!" `), line breaks, and CJK punctuation (`。`, `！`, `？`).
+
+Oversized sentences fall back cleanly to spaces and then characters so `token_count <= chunk_size` always holds.
+
+<Tabs>
+  <Tab title="Python">
+    ```python
+    from chonkie import SentenceChunker
+
+    chunker = SentenceChunker(chunk_size=512, chunk_overlap=0.1)
+    chunks = chunker('Dr. Smith paid $3.14 for apples. Then he said "Wow!" and left.')
+
+    # Custom delimiters override:
+    custom = SentenceChunker(chunk_size=256, delimiters=[". ", "! ", "? "], include_delim="prev")
+    ```
+  </Tab>
+  <Tab title="JS / TS">
+    ```ts
+    import { SentenceChunker } from "chonkie";
+
+    const chunker = new SentenceChunker({ chunkSize: 512, chunkOverlap: 0.1 });
+    const chunks = chunker.chunk('Dr. Smith paid $3.14 for apples. Then he said "Wow!" and left.');
+    ```
+  </Tab>
+  <Tab title="Rust">
+    ```rust
+    use chonkie::{Overlap, SentenceChunker, Tokenizer};
+
+    let mut chunker = SentenceChunker::new(Tokenizer::default())
+        .chunk_size(512)
+        .chunk_overlap(Overlap::Fraction(0.1));
+    let chunks = chunker.chunk("First sentence. Second sentence.")?;
+    ```
+  </Tab>
+  <Tab title="CLI">
+    ```bash
+    chonkie chunk article.txt --chunker sentence --chunk-size 512 --chunk-overlap 0.1
+    ```
+  </Tab>
+</Tabs>
+
+## Parameters
+
+| Parameter | Default | Description |
+| --- | --- | --- |
+| `tokenizer` | `tokiers/gpt2` | `Tokenizer` instance or string shorthand |
+| `chunk_size` | `2048` | Maximum tokens per chunk |
+| `chunk_overlap` | `0` | Integer tokens or fraction in `[0, 1)`; steps back whole sentences |
+| `delimiters` | Smart detector | Optional custom list of delimiter strings |
+| `include_delim` | `"prev"` | Attach custom delimiters to `"prev"` or `"next"` chunk |
