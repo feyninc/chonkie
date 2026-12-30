@@ -135,7 +135,7 @@ docker run -p 8000:8000 chonkie
 
 ## 🤝 Contributing
 
-Want to help grow Chonkie? Check out [CONTRIBUTING.md](CONTRIBUTING.md) and our [AI policy](AI_POLICY.md). Pull requests are frozen while we build v2, but bug reports and questions are always welcome in [issues](https://github.com/feyninc/chonkie/issues) and on [Discord](https://discord.gg/vH3SkRqmUz).
+We welcome bug reports, edge cases, feature ideas, and questions in [issues](https://github.com/feyninc/chonkie/issues) and on [Discord](https://discord.gg/vH3SkRqmUz). We do not accept external pull requests — only repository collaborators open PRs (external PRs are closed automatically). See [CONTRIBUTING.md](CONTRIBUTING.md) and our [AI policy](AI_POLICY.md) for details.
 
 Remember: No contribution is too small for this tiny hippo! 🦛
 

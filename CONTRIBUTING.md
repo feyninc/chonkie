@@ -2,9 +2,9 @@
 
 > "I like them big, I like them CONTRIBUTING" ~ Moto Moto, probably
 
-**PRs are frozen.** We're building Chonkie v2. v1.7 is the last 1.x release; fixes go into 2.0. Until v2 is stable, the core team pushes directly to the `v2` branch, and new pull requests are closed automatically.
+**We accept issues, not external pull requests.** Only repository collaborators open pull requests on this repo; pull requests from outside contributors are closed automatically.
 
-Read the [RFC](https://github.com/feyninc/chonkie/issues/656) first, and the [AI policy](AI_POLICY.md) before you open anything.
+If you find a bug, hit an edge case, or have an idea, please [open an issue](https://github.com/feyninc/chonkie/issues/new/choose) or chat with us on [Discord](https://discord.gg/vH3SkRqmUz). Read the [v2 RFC](https://github.com/feyninc/chonkie/issues/656) and our [AI policy](AI_POLICY.md) for context.
 
 ## What belongs here
 
@@ -48,7 +48,6 @@ You need:
 ```bash
 git clone https://github.com/feyninc/chonkie
 cd chonkie
-git checkout v2
 ```
 
 Rust:
@@ -91,21 +90,17 @@ bug(core): keep whitespace in recursive overlap
 
 Pull request titles follow the same format.
 
-## Pushing to `v2`
+## Pull requests (collaborators only)
 
-While v2 is being built, the core team pushes straight to `v2`. Keep each commit to one change, run fmt, clippy, and the tests first, and never force-push. If AI wrote a significant part of a commit, put the prompts in the commit body under `AI prompts:`.
-
-## Pull requests
-
-Once v2 is stable and the freeze lifts, changes come in as pull requests against `main`.
+External pull requests are closed automatically. Changes land via pull requests against `main` opened by repository collaborators:
 
 - One change per pull request. Keep it small enough to read in one sitting.
 - A bug fix comes with a test that fails without it.
-- Open it yourself and explain what changed and why in your own words. AI must not open pull requests or write comments.
+- Explain what changed and why in your own words.
 - If AI wrote a significant part of the change, include the prompts you used under an **AI prompts** heading. See the [AI policy](AI_POLICY.md).
 
 ## Issues
 
-If something is broken in v2, [open an issue](https://github.com/feyninc/chonkie/issues). Include the input, what you expected, and what Chonkie did. All issues are helpful to have: bugs, missing edges, APIs that lie, docs that confuse. We want them.
+We welcome all issues! If something is broken or confusing, [open an issue](https://github.com/feyninc/chonkie/issues/new/choose). Include the input, what you expected, and what Chonkie did. Bugs, missing edges, APIs that lie, docs that confuse — we want them.
 
 Discord is [here](https://discord.gg/vH3SkRqmUz) if you'd rather talk first. Email: [support@chonkie.ai](mailto:support@chonkie.ai).
