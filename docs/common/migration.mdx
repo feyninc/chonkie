@@ -1,10 +1,10 @@
 ---
 title: Migrating from v1.x to v2.0
-description: What changed in Chonkie 2.0 and how to migrate from Chonkie 1.x.
+description: What changed in Chonkie 2.0 and how to migrate from Chonkie 1.x without wrapper libraries.
 icon: "arrow-right"
 ---
 
-Chonkie 2.0 is a clean rewrite centered on a small, fast, formally verified Rust core.
+Chonkie 2.0 is a clean rewrite centered on a small (~139 KB), fast, formally verified Rust core.
 
 ## What's New in 2.0
 
@@ -14,30 +14,95 @@ Chonkie 2.0 is a clean rewrite centered on a small, fast, formally verified Rust
 - **Zero-dependency `Visualizer`:** 24-bit ANSI terminal output and standalone HTML across every language and the CLI (`--format ansi|html`).
 - **Stricter correctness:** Zero dropped whitespace/delimiters, exact Unicode offsets in every language, validated overlap, and Verus formal proofs.
 
-## What Was Removed
+## What Was Removed (and Why)
 
 Chonkie 2.0 focuses strictly on chunking. The following v1 modules were removed:
 
-- Semantic, neural, slumber, late, table, and FastChunker (replaced by the Rust core's four chunkers: `TokenChunker`, `SentenceChunker`, `RecursiveChunker`, `CodeChunker`).
+- Semantic, neural, slumber, late, table, and `FastChunker` (replaced by the Rust core's four chunkers: `TokenChunker`, `SentenceChunker`, `RecursiveChunker`, `CodeChunker`).
 - Pipelines, chefs, fetchers, refineries, embeddings, handshakes, porters, genies, and the cloud client.
+
+Most teams and coding agents call their vector DB and embedding SDKs directly. Because every Chonkie chunk is plain data (`text`, `start_index`, `end_index`, `token_count`), you don't need a wrapper integration — ~10 lines of direct SDK code gives you full control with zero lock-in.
 
 <Note>
   If your project depends on v1 integrations or pipelines, the v1.7 stable line remains available on PyPI via `pip install "chonkie<2"` and on the `v1.7` branch.
 </Note>
 
-## API Changes at a Glance
+## Direct Integration Recipes
+
+### Replacing `QdrantHandshake` (Chonkie + OpenAI + Qdrant)
 
 ```python
-# v2.0 Python
-from chonkie import RecursiveChunker, CodeChunker, Visualizer
+import uuid
+from chonkie import RecursiveChunker
+from openai import OpenAI
+from qdrant_client import QdrantClient
+from qdrant_client.models import Distance, PointStruct, VectorParams
 
 chunker = RecursiveChunker(chunk_size=512)
-chunks = chunker("Your text here...")
+chunks = chunker(open("document.md").read())
 
-code_chunker = CodeChunker(language="python", chunk_size=512)
-code_chunks = code_chunker.chunk_with_context(source)
+openai = OpenAI()
+vectors = [
+    d.embedding
+    for d in openai.embeddings.create(
+        model="text-embedding-3-small",
+        input=[c.text for c in chunks],
+    ).data
+]
+
+qdrant = QdrantClient(":memory:")  # or QdrantClient(url="http://localhost:6333")
+qdrant.recreate_collection(
+    collection_name="docs",
+    vectors_config=VectorParams(size=len(vectors[0]), distance=Distance.COSINE),
+)
+qdrant.upsert(
+    collection_name="docs",
+    points=[
+        PointStruct(
+            id=str(uuid.uuid4()),
+            vector=vec,
+            payload={
+                "text": c.text,
+                "start_index": c.start_index,
+                "end_index": c.end_index,
+                "token_count": c.token_count,
+            },
+        )
+        for c, vec in zip(chunks, vectors)
+    ],
+)
+```
+
+### Replacing `Pipeline` + `FileFetcher` + `TextChef`
+
+```python
+from pathlib import Path
+from chonkie import RecursiveChunker
+
+chunker = RecursiveChunker(chunk_size=512)
+files = list(Path("docs").rglob("*.md"))
+all_chunks = chunker([p.read_text(encoding="utf-8") for p in files])
+```
+
+### Replacing `OverlapRefinery`
+
+Pass `chunk_overlap` directly to `TokenChunker`, `SentenceChunker`, or `CodeChunker`:
+
+```python
+from chonkie import SentenceChunker
+
+chunker = SentenceChunker(chunk_size=512, chunk_overlap=0.1)
+chunks = chunker("Your long prose...")
+```
+
+### Code Chunking & Visualizer
+
+```python
+from chonkie import CodeChunker, Visualizer
+
+code_chunks = CodeChunker(language="python", chunk_size=512).chunk_with_context(source)
 for c in code_chunks:
     print(c.start_line, c.end_line, c.context)
 
-Visualizer("pastel").save("chunks.html", chunks)
+Visualizer("pastel").save("chunks.html", code_chunks)
 ```
