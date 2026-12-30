@@ -1,0 +1,43 @@
+{
+  "name": "chonkie",
+  "version": "2.0.0",
+  "description": "Small, fast, correct text chunking",
+  "license": "MIT",
+  "main": "index.js",
+  "module": "index.mjs",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs",
+      "require": "./index.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "index.mjs",
+    "index.d.ts",
+    "prebuilds/*.node"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/feyninc/chonkie"
+  },
+  "keywords": [
+    "chunking",
+    "text",
+    "rag",
+    "tokenizer",
+    "nlp",
+    "llm",
+    "rust",
+    "napi"
+  ]
+}

@@ -1,0 +1,43 @@
+---
+title: Migrating from v1.x to v2.0
+description: What changed in Chonkie 2.0 and how to migrate from Chonkie 1.x.
+icon: "arrow-right"
+---
+
+Chonkie 2.0 is a clean rewrite centered on a small, fast, formally verified Rust core.
+
+## What's New in 2.0
+
+- **Rust core + native bindings:** Python (`pip install chonkie`), JS/TS (`npm install chonkie`), Rust (`cargo add chonkie`), CLI (`cargo install chonkie-cli`), HTTP server, and Docker all share one core.
+- **Faster & lighter:** ~139 KB core code, zero heavy ML dependencies, `cp310-abi3` wheels (~1.7–2.0 MB), and SIMD delimiter search.
+- **Structural `CodeChunker` with zero C grammars:** Built-in specs for 12 languages + `auto` + custom `LanguageSpec`, enclosing scope `context`, and 1-based `start_line` / `end_line`.
+- **Zero-dependency `Visualizer`:** 24-bit ANSI terminal output and standalone HTML across every language and the CLI (`--format ansi|html`).
+- **Stricter correctness:** Zero dropped whitespace/delimiters, exact Unicode offsets in every language, validated overlap, and Verus formal proofs.
+
+## What Was Removed
+
+Chonkie 2.0 focuses strictly on chunking. The following v1 modules were removed:
+
+- Semantic, neural, slumber, late, table, and FastChunker (replaced by the Rust core's four chunkers: `TokenChunker`, `SentenceChunker`, `RecursiveChunker`, `CodeChunker`).
+- Pipelines, chefs, fetchers, refineries, embeddings, handshakes, porters, genies, and the cloud client.
+
+<Note>
+  If your project depends on v1 integrations or pipelines, the v1.7 stable line remains available on PyPI via `pip install "chonkie<2"` and on the `v1.7` branch.
+</Note>
+
+## API Changes at a Glance
+
+```python
+# v2.0 Python
+from chonkie import RecursiveChunker, CodeChunker, Visualizer
+
+chunker = RecursiveChunker(chunk_size=512)
+chunks = chunker("Your text here...")
+
+code_chunker = CodeChunker(language="python", chunk_size=512)
+code_chunks = code_chunker.chunk_with_context(source)
+for c in code_chunks:
+    print(c.start_line, c.end_line, c.context)
+
+Visualizer("pastel").save("chunks.html", chunks)
+```

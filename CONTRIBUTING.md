@@ -1,214 +1,111 @@
-# 🦛 Contributing to Chonkie
-
-> **PRs are frozen.** We're building Chonkie v2. v1.7 is the last 1.x release; fixes go into 2.0. New pull requests on `main` will be closed automatically until v2 is stable. Please bear with us.
+# Contributing
 
 > "I like them big, I like them CONTRIBUTING" ~ Moto Moto, probably
 
-Welcome fellow CHONKer! We're thrilled you want to contribute to Chonkie. Every contribution—whether fixing bugs, adding features, or improving documentation—makes Chonkie better for everyone.
+**PRs are frozen.** We're building Chonkie v2. v1.7 is the last 1.x release; fixes go into 2.0. Until v2 is stable, the core team pushes directly to the `v2` branch, and new pull requests are closed automatically.
 
-## 🚀 Getting Started
+Read the [RFC](https://github.com/feyninc/chonkie/issues/656) first, and the [AI policy](AI_POLICY.md) before you open anything.
 
-### Before You Dive In
+## What belongs here
 
-1. **Check existing issues** or open a new one to start a discussion
-2. **Read [Chonkie's documentation](https://docs.chonkie.ai)** and core [concepts](https://docs.chonkie.ai/common/concepts)
-3. **Set up your development environment** using the guide below
+Chonkie is a chunking library. The core is Rust. Python and JS/TS are bindings: they don't implement chunkers.
 
-### Development Setup
+We keep four chunkers: token, sentence, recursive, code. [tokie](https://github.com/feyninc/tokie) is the default tokenizer. Delimiter search is chonkie's own, built on `memchr`.
+
+Don't add integrations, handshakes, chefs, embeddings, pipelines, or another chunker. Plumbing is easy to write in the app now. What's hard is getting the primitives right.
+
+## Correctness
+
+These are not optional:
+
+1. With overlap 0, concatenating chunk texts equals the source.
+2. `text[start:end]` equals `chunk.text`. Indices are contiguous.
+3. `token_count` matches the tokenizer and never exceeds `chunk_size`.
+4. Same input, same chunks.
+5. Don't drop spaces or delimiters. Don't split unicode codepoints. Code chunks slice the original bytes.
+
+If a change breaks any of these, it doesn't land. Every chunker is tested against all five.
+
+## Layout
+
+v2 is one Cargo workspace. Crates land as they're written:
+
+| Path | Role |
+| --- | --- |
+| `crates/chonkie` | Core: `Chunk`, the chunkers, tokenizer glue. |
+| `crates/chonkie-python` | PyO3 bindings, built with maturin. Published to PyPI as `chonkie`. |
+| `crates/chonkie-js` | JS/TS bindings. Published to npm; replaces chonkiejs. |
+| `crates/chonkie-cli` | `chonkie` binary: CLI and HTTP server. |
+
+## Dev setup
+
+You need:
+
+- Rust stable, via [rustup](https://rustup.rs), with `rustfmt` and `clippy`.
+- For the Python bindings: Python 3.10+, [uv](https://docs.astral.sh/uv/), and [maturin](https://www.maturin.rs).
+- For the JS bindings: Node.js LTS.
 
 ```bash
-# 1. Fork and clone the repository
-git clone https://github.com/chonkie-inc/chonkie.git
+git clone https://github.com/feyninc/chonkie
 cd chonkie
-
-# 2. Create a virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# 3. Install dependencies (choose one)
-pip install -e ".[dev]"                # Base development setup
-pip install -e ".[dev,semantic]"       # If working on semantic features
-pip install -e ".[dev,all]"            # For all features
+git checkout v2
 ```
 
-## 🧪 Testing & Code Quality
-
-### Running Tests
+Rust:
 
 ```bash
-pytest                           # Run all tests
-pytest tests/test_token_chunker.py    # Run specific test file
-pytest --cov=chonkie            # Run tests with coverage
+cargo fmt --all
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
 ```
 
-### Code Style
-
-We use [ruff](https://github.com/astral-sh/ruff) for formatting and linting:
+Python bindings:
 
 ```bash
-ruff check .                     # Check code quality
-ruff check --fix .               # Auto-fix issues where possible
+cd crates/chonkie-python
+uv venv && source .venv/bin/activate
+maturin develop --release
+pytest
 ```
 
-Our style configuration enforces:
+Run fmt, clippy, and the tests before you push. CI runs the same.
 
-- Code formatting (`F`)
-- Import sorting (`I`) 
-- Documentation style (`D`)
-- Docstring coverage (`DOC`)
+## Commit messages
 
-### Documentation Style
-
-We follow Google-style docstrings:
-
-```python
-def chunk_text(text: str, chunk_size: int = 512) -> list[str]:
-    """Split text into chunks of specified size.
-    
-    Args:
-        text: Input text to chunk
-        chunk_size: Maximum size of each chunk
-        
-    Returns:
-        List of text chunks
-        
-    Raises:
-        ValueError: If chunk_size <= 0
-    """
-    pass
-```
-
-## 📦 Project Structure
+Every commit subject uses one of two prefixes:
 
 ```
-src/
-├── chonkie/
-    ├── chunker/     # Chunking implementations
-    ├── embeddings/  # Embedding implementations
-    └── refinery/    # Refinement utilities
+feat(scope): short imperative summary
+bug(scope): short imperative summary
 ```
 
-## 🎯 Contribution Opportunities
+`feat` is new behavior, a rewrite, docs, or a refactor. `bug` fixes incorrect behavior. No other prefixes: not `fix`, `docs`, `chore`, or `refactor`.
 
-### For Beginners
-
-Start with issues labeled [`good-first-issue`](https://github.com/chonkie-inc/chonkie/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22)
-
-### Documentation
-
-- Improve existing docs
-- Add examples or tutorials
-- Fix typos
-
-### Code Improvements
-
-- Implement new chunking strategies
-- Add tokenizer support
-- Optimize existing chunkers
-- Improve test coverage
-
-### Performance Enhancements
-
-- Profile and optimize code
-- Add benchmarks
-- Improve memory usage
-
-### New Features
-
-Look for issues with [FEAT] labels, especially those from Chonkie Maintainers
-
-## 🚦 Pull Request Process
-
-### 1. Branch Naming
-
-- `feature/description` for new features
-- `fix/description` for bug fixes
-- `docs/description` for documentation changes
-
-### 2. Commit Messages
-
-Write clear, descriptive commit messages:
+`scope` is one of `core`, `python`, `js`, `cli`, `server`, `docker`, `ci`, `docs`. The summary is lowercase and imperative, with no trailing period. Add a body when the subject doesn't say why.
 
 ```
-feat: add batch processing to WordChunker
+feat(core): add the recursive chunker on top of chunk
 
-- Implement batch_process method
-- Add tests for batch processing
-- Update documentation
+bug(core): keep whitespace in recursive overlap
 ```
 
-### 3. Dependencies
+Pull request titles follow the same format.
 
-- Core dependencies go in `project.dependencies`
-- Optional features go in `project.optional-dependencies`
-- Development tools go in the `dev` optional dependency group
+## Pushing to `v2`
 
-### 4. Code Review
+While v2 is being built, the core team pushes straight to `v2`. Keep each commit to one change, run fmt, clippy, and the tests first, and never force-push. If AI wrote a significant part of a commit, put the prompts in the commit body under `AI prompts:`.
 
-- **Make sure your PR is for the `development` branch**
-- All PRs need at least one review
-- Maintainers will review for:
-  - Code quality (via ruff)
-  - Test coverage
-  - Performance impact
-  - Documentation completeness
+## Pull requests
 
-## 🦛 Technical Details
+Once v2 is stable and the freeze lifts, changes come in as pull requests against `main`.
 
-### Semantic Versioning
+- One change per pull request. Keep it small enough to read in one sitting.
+- A bug fix comes with a test that fails without it.
+- Open it yourself and explain what changed and why in your own words. AI must not open pull requests or write comments.
+- If AI wrote a significant part of the change, include the prompts you used under an **AI prompts** heading. See the [AI policy](AI_POLICY.md).
 
-Chonkie does not follow strict semantic versioning. We follow the following rules:
+## Issues
 
-- 'MAJOR' version when we refactor/rewrite large parts of the codebase
-- 'MINOR' version when we add breaking changes (e.g. changing a public API)
-- 'PATCH' version when we add non-breaking features (e.g. adding a new chunker) or fix bugs
+If something is broken in v2, [open an issue](https://github.com/feyninc/chonkie/issues). Include the input, what you expected, and what Chonkie did. All issues are helpful to have: bugs, missing edges, APIs that lie, docs that confuse. We want them.
 
-### Development Dependencies
-
-Current development dependencies (as of April 9, 2025):
-
-```toml
-[project.optional-dependencies]
-dev = [
-    "tiktoken>=0.5.0",
-    "datasets>=1.14.0",
-    "transformers>=4.0.0",
-    "pytest>=6.2.0", 
-    "pytest-cov>=4.0.0",
-    "pytest-xdist>=2.5.0",
-    "coverage",
-    "ruff>=0.0.265",
-    "mypy>=1.11.0"
-]
-```
-
-### Optional Dependencies
-
-- `model2vec`: For model2vec embeddings
-- `st`: For sentence-transformers
-- `openai`: For OpenAI embeddings
-- `cohere`: For Cohere embeddings
-- `semantic`: For semantic features
-- `all`: All optional dependencies
-
-## 💡 Getting Help
-
-- **Questions?** Open an issue or ask in Discord
-- **Bugs?** Open an issue or report in Discord
-- **Chat?** Join our Discord!
-- **Email?** Contact [support@chonkie.ai](mailto:support@chonkie.ai)
-
-## 🙏 Thank You
-
-Every contribution helps make Chonkie better! We appreciate your time and effort in helping make Chonkie the CHONKiest it can be!
-
-Remember:
-> "A journey of a thousand CHONKs begins with a single commit" ~ Ancient Proverb, probably
-
-
-## PR Checklist
-
-- [ ] Branch name follows convention (feature/fix/docs: description)
-- [ ] Commit messages are descriptive
-- [ ] Tests pass locally
-- [ ] Documentation updated if needed
+Discord is [here](https://discord.gg/vH3SkRqmUz) if you'd rather talk first. Email: [support@chonkie.ai](mailto:support@chonkie.ai).

@@ -1,0 +1,23 @@
+---
+title: Formal Verification (Verus)
+description: SMT-checked formal proofs verifying Chonkie's core chunking invariants.
+icon: "check-double"
+---
+
+Chonkie 2.0's core invariants are formally verified with [Verus](https://github.com/verus-lang/verus) (`43 verified, 0 errors`), running on every commit in CI.
+
+## Hybrid Architecture (Zero Drift)
+
+The verified kernel lives directly inside `crates/chonkie/src/verified/` and is compiled by **both** standard `rustc` (zero runtime dependencies, zero overhead) and `verus` (SMT proof verification):
+
+- **`partition.rs`:** Contiguous span partitions, byte-for-byte source reconstruction, recursive refinement, and delimiter cut completeness (Guarantees 1, 2, 5).
+- **`packing.rs`:** Greedy packing termination, exact recounting under non-additive BPE tokenizers, `token_count <= chunk_size`, and no dangling `CodeChunker` headers (Guarantees 1–3).
+- **`overlap.rs`:** Overlap validation (`Overlap::resolve`), `TokenChunker` window progress/coverage/bounds, and unit-overlap termination (Guarantees 2, 3).
+- **`utf8.rs`:** Bit-vector proof that ASCII delimiters never split UTF-8 codepoints, plus verified binary-search character cutting (Guarantees 3, 5).
+
+## Running Locally
+
+```bash
+verus -V no-solver-version-check --crate-type=lib crates/chonkie/src/verified/mod.rs
+# verification results:: 43 verified, 0 errors
+```

@@ -1,0 +1,126 @@
+name: CI
+
+on:
+  push:
+    branches: [main, v2]
+  pull_request:
+    branches: [v2, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: fmt, clippy, test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - run: cargo fmt --all --check
+
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - run: cargo clippy --workspace --all-targets --no-default-features -- -D warnings
+
+      - run: cargo test --workspace
+      - run: cargo test -p chonkie --no-default-features --features gpt2
+
+      - name: test against real tokenizers
+        run: |
+          mkdir -p "$RUNNER_TEMP/tokenizers" && cd "$RUNNER_TEMP/tokenizers"
+          curl -sfL -o gpt2.json https://huggingface.co/openai-community/gpt2/resolve/main/tokenizer.json
+          curl -sfL -o bert.json https://huggingface.co/google-bert/bert-base-uncased/resolve/main/tokenizer.json
+          curl -sfL -o cl100k.json https://huggingface.co/Xenova/gpt-4/resolve/main/tokenizer.json
+          cd "$GITHUB_WORKSPACE"
+          CHONKIE_TEST_TOKENIZERS="$RUNNER_TEMP/tokenizers" cargo test --workspace --release -- --include-ignored
+
+  verus:
+    name: formal verification (verus)
+    runs-on: ubuntu-24.04
+    env:
+      VERUS_VERSION: 0.2026.12.20.7c69201
+      VERUS_TOOLCHAIN: 1.100.1-x86_64-unknown-linux-gnu
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.VERUS_TOOLCHAIN }}
+
+      - uses: actions/cache@v4
+        id: verus-cache
+        with:
+          path: ~/.local/verus
+          key: verus-${{ env.VERUS_VERSION }}-x86-linux
+
+      - name: install verus
+        if: steps.verus-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.local/verus
+          curl -sfL -o "$RUNNER_TEMP/verus.zip" \
+            "https://github.com/verus-lang/verus/releases/download/release%2F${VERUS_VERSION}/verus-${VERUS_VERSION}-x86-linux.zip"
+          unzip -q -o "$RUNNER_TEMP/verus.zip" -d ~/.local/verus
+          rm -f "$RUNNER_TEMP/verus.zip"
+
+      - name: verify chunker proofs
+        run: ~/.local/verus/verus-x86-linux/verus --crate-type=lib crates/chonkie/src/verified/mod.rs
+
+  python:
+    name: python bindings (maturin, pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+      - name: build and test python bindings
+        working-directory: crates/chonkie-python
+        run: |
+          uv venv
+          uv pip install --python .venv/bin/python maturin pytest
+          .venv/bin/maturin develop --release
+          .venv/bin/pytest -v
+
+  js:
+    name: js/ts bindings (napi, node --test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: build and test js bindings
+        working-directory: crates/chonkie-js
+        run: |
+          npm run build
+          npm test
+
+  secrets:
+    name: secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: trufflesecurity/trufflehog@main
+        with:
+          extra_args: --only-verified

@@ -1,0 +1,52 @@
+---
+title: HTTP Server & Docker
+description: Run Chonkie as a lightweight HTTP JSON API server or Docker container.
+icon: "server"
+---
+
+Start the built-in lightweight HTTP server (no async runtime overhead):
+
+```bash
+chonkie serve --host 0.0.0.0 --port 8000
+```
+
+Or run via Docker:
+
+```bash
+docker build -t chonkie .
+docker run -p 8000:8000 chonkie
+```
+
+## Endpoints
+
+### `GET /health`
+
+```bash
+curl http://localhost:8000/health
+# {"status":"ok","version":"2.0.0"}
+```
+
+### `POST /v1/chunk`
+
+```bash
+curl -X POST http://localhost:8000/v1/chunk \
+  -H "Content-Type: application/json" \
+  -d '{
+    "text": "First sentence. Second sentence.",
+    "chunker": "sentence",
+    "chunk_size": 64,
+    "chunk_overlap": 0,
+    "tokenizer": "characters"
+  }'
+```
+
+For `chunker: "code"`, you can also pass `"language": "python"` and `"context": true`; each returned chunk includes `start_line` and `end_line`.
+
+### `POST /v1/count`
+
+```bash
+curl -X POST http://localhost:8000/v1/count \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Hello, Chonkie!", "tokenizer": "characters"}'
+# {"token_count":15}
+```

@@ -1,0 +1,288 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version without the v prefix (e.g. 2.0.0-rc0)"
+        required: true
+        type: string
+      target:
+        description: "Which registries to build/publish"
+        required: false
+        default: all
+        type: choice
+        options:
+          - all
+          - rust
+          - python
+          - js
+      publish:
+        description: "Publish artifacts to crates.io, PyPI, and npm"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: release-${{ github.ref_name || inputs.version }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: validate versions & verus
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      py_version: ${{ steps.ver.outputs.py_version }}
+      npm_tag: ${{ steps.ver.outputs.npm_tag }}
+      should_publish: ${{ steps.ver.outputs.should_publish }}
+      target: ${{ steps.ver.outputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: validate version parity
+        id: ver
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
+          INPUT_TARGET: ${{ inputs.target || 'all' }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "push" ]; then
+            VERSION="${REF_NAME#v}"
+            SHOULD_PUBLISH="true"
+            TARGET="all"
+          else
+            VERSION="$INPUT_VERSION"
+            SHOULD_PUBLISH="$INPUT_PUBLISH"
+            TARGET="$INPUT_TARGET"
+          fi
+
+          # Convert SemVer prerelease (2.0.0-rc0) to PEP 440 (2.0.0rc0)
+          PY_VERSION=$(python3 -c 'import re, sys; v = sys.argv[1]; print(re.sub(r"-(rc|a|b)\.?(\d+)$", r"\1\2", v))' "$VERSION")
+          if echo "$VERSION" | grep -q "-"; then
+            NPM_TAG="next"
+          else
+            NPM_TAG="latest"
+          fi
+
+          CARGO_VER=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')
+          PY_VER=$(python3 -c 'import tomllib; print(tomllib.load(open("crates/chonkie-python/pyproject.toml", "rb"))["project"]["version"])')
+          JS_VER=$(python3 -c 'import json; print(json.load(open("crates/chonkie-js/package.json"))["version"])')
+
+          echo "Expected: cargo=$VERSION, python=$PY_VERSION, js=$VERSION (npm tag=$NPM_TAG)"
+          echo "Found:    cargo=$CARGO_VER, python=$PY_VER, js=$JS_VER"
+
+          test "$CARGO_VER" = "$VERSION"
+          test "$PY_VER" = "$PY_VERSION"
+          test "$JS_VER" = "$VERSION"
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "py_version=$PY_VERSION" >> "$GITHUB_OUTPUT"
+          echo "npm_tag=$NPM_TAG" >> "$GITHUB_OUTPUT"
+          echo "should_publish=$SHOULD_PUBLISH" >> "$GITHUB_OUTPUT"
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+
+  publish-crates:
+    name: publish crates.io
+    needs: validate
+    if: needs.validate.outputs.target == 'all' || needs.validate.outputs.target == 'rust'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: dry-run package check
+        run: cargo publish --dry-run -p chonkie
+
+      - name: publish chonkie to crates.io
+        if: needs.validate.outputs.should_publish == 'true'
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: cargo publish -p chonkie
+
+      - name: wait for crates.io index before publishing chonkie-cli
+        if: needs.validate.outputs.should_publish == 'true'
+        run: sleep 25
+
+      - name: publish chonkie-cli to crates.io
+        if: needs.validate.outputs.should_publish == 'true'
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: cargo publish -p chonkie-cli
+
+  build-wheels:
+    name: build python wheels (${{ matrix.target }})
+    needs: validate
+    if: needs.validate.outputs.target == 'all' || needs.validate.outputs.target == 'python'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64
+            args: --release --out dist
+            manylinux: auto
+          - os: ubuntu-24.04-arm
+            target: aarch64
+            args: --release --out dist
+            manylinux: "2_28"
+          - os: macos-15-intel
+            target: x86_64
+            args: --release --out dist
+            manylinux: auto
+          - os: macos-15
+            target: aarch64
+            args: --release --out dist
+            manylinux: auto
+          - os: windows-latest
+            target: x64
+            args: --release --out dist
+            manylinux: auto
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.target }}
+          args: ${{ matrix.args }}
+          manylinux: ${{ matrix.manylinux }}
+          working-directory: crates/chonkie-python
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-${{ matrix.os }}-${{ matrix.target }}
+          path: crates/chonkie-python/dist/*.whl
+          if-no-files-found: error
+
+  build-sdist:
+    name: build python sdist
+    needs: validate
+    if: needs.validate.outputs.target == 'all' || needs.validate.outputs.target == 'python'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: sdist
+          args: --out dist
+          working-directory: crates/chonkie-python
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-sdist
+          path: crates/chonkie-python/dist/*.tar.gz
+          if-no-files-found: error
+
+  publish-pypi:
+    name: publish PyPI
+    needs: [validate, build-wheels, build-sdist]
+    if: needs.validate.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wheels-*
+          merge-multiple: true
+          path: dist
+      - run: ls -lh dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          user: __token__
+          password: ${{ secrets.PYPI_API_TOKEN }}
+          packages-dir: dist/
+          skip-existing: true
+
+  build-js:
+    name: build js native (${{ matrix.tag }})
+    needs: validate
+    if: needs.validate.outputs.target == 'all' || needs.validate.outputs.target == 'js'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            tag: linux-x64-gnu
+            lib: libchonkie_js.so
+          - os: ubuntu-24.04-arm
+            tag: linux-arm64-gnu
+            lib: libchonkie_js.so
+          - os: macos-15-intel
+            tag: darwin-x64
+            lib: libchonkie_js.dylib
+          - os: macos-15
+            tag: darwin-arm64
+            lib: libchonkie_js.dylib
+          - os: windows-latest
+            tag: win32-x64-msvc
+            lib: chonkie_js.dll
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: build and smoke test native addon
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --release -p chonkie-js
+          mkdir -p crates/chonkie-js/prebuilds
+          cp "target/release/${{ matrix.lib }}" "crates/chonkie-js/prebuilds/chonkie.${{ matrix.tag }}.node"
+          (cd crates/chonkie-js && npm test)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: napi-${{ matrix.tag }}
+          path: crates/chonkie-js/prebuilds/chonkie.${{ matrix.tag }}.node
+          if-no-files-found: error
+
+  publish-npm:
+    name: publish npm
+    needs: [validate, build-js]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: napi-*
+          merge-multiple: true
+          path: crates/chonkie-js/prebuilds
+      - name: verify package tarball
+        working-directory: crates/chonkie-js
+        run: |
+          cp ../../README.md README.md
+          ls -lh prebuilds
+          npm test
+          npm pack --dry-run
+      - name: publish to npm
+        if: needs.validate.outputs.should_publish == 'true'
+        working-directory: crates/chonkie-js
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public --tag "${{ needs.validate.outputs.npm_tag }}"

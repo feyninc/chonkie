@@ -1,17 +1,34 @@
 ---
 name: Bug report
-about: Create a report to help us improve
+about: Chonkie did something wrong
 title: "Bug:"
 labels: bug
 assignees: shreyash-chonkie, chonk-lain, chonknick
 
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+<!-- Please write this in your own words. See AI_POLICY.md. AI-written reports with no reproduction get closed. -->
 
-**To Reproduce**
-Please provide a code snippet that reproduces the bug.
+**What happened**
+What you expected, and what Chonkie did instead.
+
+**To reproduce**
+The smallest input text and code (or CLI command, or HTTP request) that shows the bug.
+
+```
+paste it here
+```
+
+**Which guarantee broke?** (if any)
+- [ ] Joining the chunks doesn't give back the original text
+- [ ] `text[start:end]` doesn't match the chunk's text
+- [ ] `token_count` is wrong or exceeds `chunk_size`
+- [ ] Same input gave different chunks
+- [ ] Spaces or delimiters dropped, or a Unicode character split
 
 **Environment**
-Please provide information about the os, python environment and chonkie version you were using. 
+- Chonkie version:
+- Where: Python / JS/TS / CLI / server / Docker
+- Chunker and its settings:
+- Tokenizer:
+- OS:

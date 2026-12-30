@@ -1,0 +1,21 @@
+[package]
+name = "chonkie-js"
+description = "Node.js / TypeScript bindings for chonkie — small, fast, correct text chunking"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+default = ["hub"]
+hub = ["chonkie-core/hub"]
+gpt2 = ["chonkie-core/gpt2"]
+
+[dependencies]
+chonkie-core = { package = "chonkie", path = "../chonkie", default-features = false }
+napi = { version = "2", default-features = false, features = ["napi8"] }
+napi-derive = "2"
