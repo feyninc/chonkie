@@ -1,0 +1,32 @@
+name: Collaborators-only PRs
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  close-external-pr:
+    name: Close non-collaborator PRs
+    if: >-
+      github.event.pull_request.author_association != 'OWNER' &&
+      github.event.pull_request.author_association != 'MEMBER' &&
+      github.event.pull_request.author_association != 'COLLABORATOR'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Close external pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr close "${{ github.event.pull_request.number }}" \
+            --repo "${{ github.repository }}" \
+            --comment "$(cat <<'EOF'
+          Thanks for your interest in Chonkie! 🦛
+
+          This repository does not accept external pull requests — only repository collaborators open PRs.
+
+          We do welcome **issues**! Please [open an issue](https://github.com/feyninc/chonkie/issues/new/choose) describing the bug, edge case, or idea (or chat with us on [Discord](https://discord.gg/vH3SkRqmUz)). See [CONTRIBUTING.md](https://github.com/feyninc/chonkie/blob/main/CONTRIBUTING.md) for details.
+          EOF
+          )"
