@@ -25,6 +25,47 @@ Rust stores UTF-8 byte offsets, and each binding automatically converts them to 
 | **JS / TS** | `chunk.startIndex`, `chunk.endIndex` | UTF-16 code units | `text.slice(c.startIndex, c.endIndex) === c.text` |
 | **CLI / HTTP** | `start`, `end` | UTF-8 bytes | Byte offsets into UTF-8 input |
 
+<Tabs>
+  <Tab title="Python">
+    ```python
+    from chonkie import RecursiveChunker
+
+    text = "🦛 Chonkie chunks 日本語 and ASCII cleanly!"
+    chunks = RecursiveChunker(tokenizer="characters", chunk_size=16)(text)
+
+    assert "".join(c.text for c in chunks) == text
+    for c in chunks:
+        assert text[c.start_index:c.end_index] == c.text
+    ```
+  </Tab>
+  <Tab title="JS / TS">
+    ```ts
+    import { RecursiveChunker } from "chonkie";
+
+    const text = "🦛 Chonkie chunks 日本語 and ASCII cleanly!";
+    const chunks = new RecursiveChunker({ tokenizer: "characters", chunkSize: 16 }).chunk(text);
+
+    if (chunks.map((c) => c.text).join("") !== text) throw new Error("mismatch");
+    for (const c of chunks) {
+      // UTF-16 code-unit offsets match JS String.prototype.slice (including 🦛 surrogate pair)
+      if (text.slice(c.startIndex, c.endIndex) !== c.text) throw new Error("bad offset");
+    }
+    ```
+  </Tab>
+  <Tab title="Rust">
+    ```rust
+    use chonkie::{RecursiveChunker, Tokenizer};
+
+    let text = "🦛 Chonkie chunks 日本語 and ASCII cleanly!";
+    let chunks = RecursiveChunker::new(Tokenizer::characters()).chunk_size(16).chunk(text)?;
+
+    for c in &chunks {
+        assert_eq!(&text[c.start..c.end], c.text);
+    }
+    ```
+  </Tab>
+</Tabs>
+
 ## Overlap
 
 `TokenChunker`, `SentenceChunker`, and `CodeChunker` support overlap configured as either:

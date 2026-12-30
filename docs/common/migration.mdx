@@ -29,80 +29,164 @@ Most teams and coding agents call their vector DB and embedding SDKs directly. B
 
 ## Direct Integration Recipes
 
-### Replacing `QdrantHandshake` (Chonkie + OpenAI + Qdrant)
+### Replacing `QdrantHandshake` (Chonkie + Embeddings + Qdrant)
 
-```python
-import uuid
-from chonkie import RecursiveChunker
-from openai import OpenAI
-from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, PointStruct, VectorParams
+<Tabs>
+  <Tab title="Python">
+    ```python
+    import uuid
+    from chonkie import RecursiveChunker
+    from openai import OpenAI
+    from qdrant_client import QdrantClient
+    from qdrant_client.models import Distance, PointStruct, VectorParams
 
-chunker = RecursiveChunker(chunk_size=512)
-chunks = chunker(open("document.md").read())
+    chunks = RecursiveChunker(chunk_size=512)(open("document.md").read())
 
-openai = OpenAI()
-vectors = [
-    d.embedding
-    for d in openai.embeddings.create(
-        model="text-embedding-3-small",
-        input=[c.text for c in chunks],
-    ).data
-]
+    openai = OpenAI()
+    vectors = [
+        d.embedding
+        for d in openai.embeddings.create(
+            model="text-embedding-3-small",
+            input=[c.text for c in chunks],
+        ).data
+    ]
 
-qdrant = QdrantClient(":memory:")  # or QdrantClient(url="http://localhost:6333")
-qdrant.recreate_collection(
-    collection_name="docs",
-    vectors_config=VectorParams(size=len(vectors[0]), distance=Distance.COSINE),
-)
-qdrant.upsert(
-    collection_name="docs",
-    points=[
-        PointStruct(
-            id=str(uuid.uuid4()),
-            vector=vec,
-            payload={
-                "text": c.text,
-                "start_index": c.start_index,
-                "end_index": c.end_index,
-                "token_count": c.token_count,
-            },
-        )
-        for c, vec in zip(chunks, vectors)
-    ],
-)
-```
+    qdrant = QdrantClient(":memory:")  # or QdrantClient(url="http://localhost:6333")
+    qdrant.recreate_collection(
+        collection_name="docs",
+        vectors_config=VectorParams(size=len(vectors[0]), distance=Distance.COSINE),
+    )
+    qdrant.upsert(
+        collection_name="docs",
+        points=[
+            PointStruct(
+                id=str(uuid.uuid4()),
+                vector=vec,
+                payload={
+                    "text": c.text,
+                    "start_index": c.start_index,
+                    "end_index": c.end_index,
+                    "token_count": c.token_count,
+                },
+            )
+            for c, vec in zip(chunks, vectors)
+        ],
+    )
+    ```
+  </Tab>
+  <Tab title="JS / TS">
+    ```ts
+    import { randomUUID } from "node:crypto";
+    import { readFileSync } from "node:fs";
+    import { RecursiveChunker } from "chonkie";
+    import OpenAI from "openai";
+    import { QdrantClient } from "@qdrant/js-client-rest";
+
+    const chunks = new RecursiveChunker({ chunkSize: 512 }).chunk(
+      readFileSync("document.md", "utf8"),
+    );
+
+    const openai = new OpenAI();
+    const { data } = await openai.embeddings.create({
+      model: "text-embedding-3-small",
+      input: chunks.map((c) => c.text),
+    });
+
+    const qdrant = new QdrantClient({ url: "http://localhost:6333" });
+    await qdrant.upsert("docs", {
+      points: chunks.map((c, i) => ({
+        id: randomUUID(),
+        vector: data[i].embedding,
+        payload: {
+          text: c.text,
+          start_index: c.startIndex,
+          end_index: c.endIndex,
+          token_count: c.tokenCount,
+        },
+      })),
+    });
+    ```
+  </Tab>
+  <Tab title="Rust">
+    ```rust
+    use chonkie::{RecursiveChunker, Tokenizer};
+
+    let doc = std::fs::read_to_string("document.md")?;
+    let chunks = RecursiveChunker::new(Tokenizer::default())
+        .chunk_size(512)
+        .chunk(&doc)?;
+
+    // Send chunk slices directly to your embedding API and vector DB client:
+    for c in &chunks {
+        println!("{}..{} ({} tok)", c.start, c.end, c.token_count);
+    }
+    ```
+  </Tab>
+</Tabs>
 
 ### Replacing `Pipeline` + `FileFetcher` + `TextChef`
 
-```python
-from pathlib import Path
-from chonkie import RecursiveChunker
+<Tabs>
+  <Tab title="Python">
+    ```python
+    from pathlib import Path
+    from chonkie import RecursiveChunker
 
-chunker = RecursiveChunker(chunk_size=512)
-files = list(Path("docs").rglob("*.md"))
-all_chunks = chunker([p.read_text(encoding="utf-8") for p in files])
-```
+    chunker = RecursiveChunker(chunk_size=512)
+    files = list(Path("docs").rglob("*.md"))
+    all_chunks = chunker([p.read_text(encoding="utf-8") for p in files])
+    ```
+  </Tab>
+  <Tab title="JS / TS">
+    ```ts
+    import { readFileSync } from "node:fs";
+    import { RecursiveChunker } from "chonkie";
+
+    const chunker = new RecursiveChunker({ chunkSize: 512 });
+    const allChunks = chunker.chunkBatch(["a.md", "b.md"].map((f) => readFileSync(f, "utf8")));
+    ```
+  </Tab>
+  <Tab title="Rust">
+    ```rust
+    use chonkie::{RecursiveChunker, Tokenizer};
+
+    let mut chunker = RecursiveChunker::new(Tokenizer::default()).chunk_size(512);
+    for path in ["a.md", "b.md"] {
+        let text = std::fs::read_to_string(path)?;
+        let chunks = chunker.chunk(&text)?;
+        println!("{path}: {} chunks", chunks.len());
+    }
+    ```
+  </Tab>
+</Tabs>
 
 ### Replacing `OverlapRefinery`
 
-Pass `chunk_overlap` directly to `TokenChunker`, `SentenceChunker`, or `CodeChunker`:
+Pass `chunk_overlap` / `chunkOverlap` / `Overlap` directly to `TokenChunker`, `SentenceChunker`, or `CodeChunker`:
 
-```python
-from chonkie import SentenceChunker
+<Tabs>
+  <Tab title="Python">
+    ```python
+    from chonkie import SentenceChunker
 
-chunker = SentenceChunker(chunk_size=512, chunk_overlap=0.1)
-chunks = chunker("Your long prose...")
-```
+    chunks = SentenceChunker(chunk_size=512, chunk_overlap=0.1)("Your long prose...")
+    ```
+  </Tab>
+  <Tab title="JS / TS">
+    ```ts
+    import { SentenceChunker } from "chonkie";
 
-### Code Chunking & Visualizer
+    const chunks = new SentenceChunker({ chunkSize: 512, chunkOverlap: 0.1 }).chunk("Your long prose...");
+    ```
+  </Tab>
+  <Tab title="Rust">
+    ```rust
+    use chonkie::{Overlap, SentenceChunker, Tokenizer};
 
-```python
-from chonkie import CodeChunker, Visualizer
-
-code_chunks = CodeChunker(language="python", chunk_size=512).chunk_with_context(source)
-for c in code_chunks:
-    print(c.start_line, c.end_line, c.context)
-
-Visualizer("pastel").save("chunks.html", code_chunks)
-```
+    let chunks = SentenceChunker::new(Tokenizer::default())
+        .chunk_size(512)
+        .chunk_overlap(Overlap::Fraction(0.1))
+        .chunk("Your long prose...")?;
+    ```
+  </Tab>
+</Tabs>

@@ -24,35 +24,56 @@ Chonkie uses [tokie](https://github.com/feyninc/tokie) for fast, exact token cou
     tok_chars = Tokenizer.characters()
     tok_hf = Tokenizer.pretrained("tokiers/gpt2")
     tok_file = Tokenizer.open("path/to/tokenizer.json")
+    tok_json = Tokenizer.from_json(open("path/to/tokenizer.json").read())
 
     print(tok_hf.count("Hello, Chonkie!"))
     chunker = RecursiveChunker(tokenizer=tok_hf, chunk_size=512)
+
     # Shorthand strings also work:
-    chunker = RecursiveChunker(tokenizer="characters", chunk_size=512)
+    fast = RecursiveChunker(tokenizer="characters", chunk_size=512)
     ```
   </Tab>
   <Tab title="JS / TS">
     ```ts
+    import { readFileSync } from "node:fs";
     import { Tokenizer, RecursiveChunker } from "chonkie";
 
     const tokChars = Tokenizer.characters();
     const tokHf = Tokenizer.pretrained("tokiers/gpt2");
     const tokFile = Tokenizer.open("path/to/tokenizer.json");
+    const tokJson = Tokenizer.fromJson(readFileSync("path/to/tokenizer.json", "utf8"));
 
     console.log(tokHf.count("Hello, Chonkie!"));
     const chunker = new RecursiveChunker({ tokenizer: tokHf, chunkSize: 512 });
+
     // Shorthand strings also work:
     const fast = new RecursiveChunker({ tokenizer: "characters", chunkSize: 512 });
     ```
   </Tab>
   <Tab title="Rust">
     ```rust
-    use chonkie::Tokenizer;
+    use chonkie::{RecursiveChunker, Tokenizer};
 
     let mut chars = Tokenizer::characters();
     let mut gpt2 = Tokenizer::pretrained("tokiers/gpt2");
     let mut local = Tokenizer::open("path/to/tokenizer.json")?;
+    let mut from_mem = Tokenizer::from_json(&json_str)?;
+
     let n = gpt2.count("Hello, Chonkie!")?;
+    let mut chunker = RecursiveChunker::new(gpt2).chunk_size(512);
+    ```
+  </Tab>
+  <Tab title="CLI">
+    ```bash
+    # Default (tokiers/gpt2)
+    echo "Hello, Chonkie!" | chonkie count
+
+    # Character mode (zero downloads)
+    chonkie chunk input.txt --tokenizer characters --chunk-size 512
+
+    # Custom Hugging Face repo or local tokenizer.json
+    chonkie chunk input.txt --tokenizer tokiers/cl100k --chunk-size 512
+    chonkie chunk input.txt --tokenizer ./tokenizer.json --chunk-size 512
     ```
   </Tab>
 </Tabs>

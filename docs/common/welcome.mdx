@@ -6,9 +6,53 @@ icon: "hippo"
 
 Chonkie is a small, fast, correct text chunking library built on a **139 KB Rust core** with native bindings for **Python**, **JS/TS (Node.js)**, a **CLI**, an **HTTP server**, and **Docker** — so every language produces the exact same chunks.
 
+<Tabs>
+  <Tab title="Python">
+    ```bash
+    pip install chonkie
+    ```
+
+    ```python
+    from chonkie import RecursiveChunker
+
+    chunks = RecursiveChunker(chunk_size=512)("Chonkie the mighty hippo is here to help!")
+    ```
+  </Tab>
+  <Tab title="JS / TS">
+    ```bash
+    npm install chonkie
+    ```
+
+    ```ts
+    import { RecursiveChunker } from "chonkie";
+
+    const chunks = new RecursiveChunker({ chunkSize: 512 }).chunk("Chonkie the mighty hippo is here to help!");
+    ```
+  </Tab>
+  <Tab title="Rust">
+    ```bash
+    cargo add chonkie
+    ```
+
+    ```rust
+    use chonkie::{RecursiveChunker, Tokenizer};
+
+    let chunks = RecursiveChunker::new(Tokenizer::default())
+        .chunk_size(512)
+        .chunk("Chonkie the mighty hippo is here to help!")?;
+    ```
+  </Tab>
+  <Tab title="CLI">
+    ```bash
+    cargo install chonkie-cli
+    echo "Chonkie the mighty hippo is here to help!" | chonkie chunk --chunker recursive --chunk-size 512
+    ```
+  </Tab>
+</Tabs>
+
 <CardGroup cols={2}>
   <Card title="Quick Start" icon="bolt" href="/oss/quick-start">
-    Chunk your first document in Python, TypeScript, Rust, or the CLI in 30 seconds.
+    Chunk and visualize your first document in Python, JS/TS, Rust, or the CLI.
   </Card>
   <Card title="The Four Chunkers" icon="scissors" href="/oss/chunkers/overview">
     Token, Sentence, Recursive, and Code — built for speed and backed by formal verification.
@@ -17,7 +61,7 @@ Chonkie is a small, fast, correct text chunking library built on a **139 KB Rust
     Inspect chunks and overlaps in 24-bit ANSI terminal color or standalone HTML.
   </Card>
   <Card title="Migrating from v1.x" icon="arrow-right" href="/common/migration">
-    Moving from Chonkie 1.7 to 2.0? See what changed and how to upgrade.
+    Moving from Chonkie 1.7 to 2.0? See what changed and direct SDK recipes.
   </Card>
 </CardGroup>
 

@@ -1,49 +1,55 @@
 ---
 title: Installation
-description: Install Chonkie for Python, Node.js / TypeScript, Rust, CLI, or Docker.
+description: Install Chonkie for Python, JS/TS (Node.js), Rust, CLI, or Docker.
 icon: "download"
 ---
 
-## Python
+Choose your language or runtime below — every package wraps the same Rust core and produces identical chunks.
 
-Pre-built `cp310-abi3` wheels are published for Linux (`x86_64`, `aarch64`), macOS (`arm64`, `x86_64`), and Windows (`amd64`). Requires Python 3.10+.
+<Tabs>
+  <Tab title="Python">
+    Pre-built `cp310-abi3` wheels are published for Linux (`x86_64`, `aarch64`), macOS (`arm64`, `x86_64`), and Windows (`amd64`). Requires Python 3.10+.
 
-```bash
-pip install chonkie
-# or with uv
-uv add chonkie
-```
+    ```bash
+    pip install chonkie
+    # or with uv
+    uv add chonkie
+    ```
+  </Tab>
+  <Tab title="JS / TS">
+    Requires Node.js 18+. Includes pre-built native addons for macOS (`arm64`, `x64`), Linux (`x64`, `arm64`), and Windows (`x64`), full TypeScript `.d.ts` types, and both ESM (`import { ... }`) and CommonJS (`require(...)`) support.
 
-## JS / TS (Node.js)
+    ```bash
+    npm install chonkie
+    # or with pnpm / bun
+    pnpm add chonkie
+    ```
+  </Tab>
+  <Tab title="Rust">
+    ```bash
+    cargo add chonkie
+    ```
 
-Requires Node.js 18+. Includes pre-built native addons for macOS (`arm64`, `x64`), Linux (`x64`, `arm64`), and Windows (`x64`), with full TypeScript types and both ESM (`import { ... }`) and CommonJS (`require(...)`) support.
+    For offline/embedded use without Hugging Face Hub downloads, enable the `gpt2` feature (embeds `gpt2.tokie`, ~3.9 MB):
 
-```bash
-npm install chonkie
-```
+    ```toml
+    [dependencies]
+    chonkie = { version = "2", default-features = false, features = ["gpt2"] }
+    ```
+  </Tab>
+  <Tab title="CLI">
+    Single-binary CLI and lightweight HTTP server:
 
-## Rust
+    ```bash
+    cargo install chonkie-cli
+    ```
+  </Tab>
+  <Tab title="Docker">
+    Run the built-in HTTP JSON API (`GET /health`, `POST /v1/chunk`, `POST /v1/count`):
 
-```bash
-cargo add chonkie
-```
-
-For offline/embedded use without Hugging Face Hub downloads, enable the `gpt2` feature (embeds `gpt2.tokie`, ~3.9 MB):
-
-```toml
-[dependencies]
-chonkie = { version = "2", default-features = false, features = ["gpt2"] }
-```
-
-## CLI & HTTP Server
-
-```bash
-cargo install chonkie-cli
-```
-
-## Docker
-
-```bash
-docker build -t chonkie .
-docker run -p 8000:8000 chonkie
-```
+    ```bash
+    docker build -t chonkie .
+    docker run -p 8000:8000 chonkie
+    ```
+  </Tab>
+</Tabs>
