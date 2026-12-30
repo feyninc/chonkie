@@ -47,7 +47,7 @@ jobs:
       should_publish: ${{ steps.ver.outputs.should_publish }}
       target: ${{ steps.ver.outputs.target }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: validate version parity
         id: ver
@@ -103,7 +103,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
 
@@ -156,8 +156,8 @@ jobs:
             args: --release --out dist
             manylinux: auto
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - uses: dtolnay/rust-toolchain@stable
@@ -167,7 +167,7 @@ jobs:
           args: ${{ matrix.args }}
           manylinux: ${{ matrix.manylinux }}
           working-directory: crates/chonkie-python
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: wheels-${{ matrix.os }}-${{ matrix.target }}
           path: crates/chonkie-python/dist/*.whl
@@ -179,13 +179,13 @@ jobs:
     if: needs.validate.outputs.target == 'all' || needs.validate.outputs.target == 'python'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: PyO3/maturin-action@v1
         with:
           command: sdist
           args: --out dist
           working-directory: crates/chonkie-python
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: wheels-sdist
           path: crates/chonkie-python/dist/*.tar.gz
@@ -200,7 +200,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: wheels-*
           merge-multiple: true
@@ -238,10 +238,10 @@ jobs:
             tag: win32-x64-msvc
             lib: chonkie_js.dll
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: build and smoke test native addon
@@ -252,7 +252,7 @@ jobs:
           mkdir -p crates/chonkie-js/prebuilds
           cp "target/release/${{ matrix.lib }}" "crates/chonkie-js/prebuilds/chonkie.${{ matrix.tag }}.node"
           (cd crates/chonkie-js && npm test)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: napi-${{ matrix.tag }}
           path: crates/chonkie-js/prebuilds/chonkie.${{ matrix.tag }}.node
@@ -263,12 +263,12 @@ jobs:
     needs: [validate, build-js]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           registry-url: "https://registry.npmjs.org"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: napi-*
           merge-multiple: true
