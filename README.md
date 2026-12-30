@@ -42,7 +42,7 @@ Chonkie started as a tiny chunking library and, well, got a little too CHONKY. �
 - **🐍 Python and 🟨 JS/TS bindings** over the same core, so every language gets the same chunks.
 - **💻 A CLI, 🌐 an HTTP server and 🐳 a small Docker image** for when you don't want to write code at all.
 
-What's gone? 👋 The semantic, neural, slumber, late and other chunkers, which did no better than recursive chunking in our benchmarks. Pipelines, chefs, refineries, embeddings, handshakes, the 32+ integrations and the cloud client went with them. If you depend on any of those, v1.7 isn't going anywhere, and a 1.x to 2.0 migration guide will ship with the release.
+What's gone? 👋 The semantic, neural, slumber, late and other chunkers, which did no better than recursive chunking in our benchmarks. Pipelines, chefs, refineries, embeddings, handshakes, the 32+ integrations and the cloud client went with them. If you depend on any of those, v1.7 isn't going anywhere (`pip install "chonkie<2"`), and you can follow the [v1 → v2 migration guide](MIGRATION.md) (also on [docs.chonkie.ai](https://docs.chonkie.ai/common/migration)) for short direct-code recipes like Qdrant + embeddings without wrapper libraries.
 
 ## 🚧 Status
 
