@@ -1,8 +1,25 @@
 ---
-title: Welcome to Chonkie 2.0
+title: Welcome to Chonkie
 description: Small, fast, correct text chunking in Rust, Python, JS/TS, CLI, and Docker.
 icon: "hippo"
 ---
+
+<div className="flex justify-center">
+  <img
+    className="block dark:hidden"
+    src="/assets/logo/chonkie_logo_br_transparent_bg.png"
+    alt="Chonkie Logo Light"
+    noZoom
+    width="600"
+  />
+  <img
+    className="hidden dark:block"
+    src="/assets/logo/chonkie_logo_br_transparent_bg.png"
+    alt="Chonkie Logo Dark"
+    noZoom
+    width="600"
+  />
+</div>
 
 Chonkie is a small, fast, correct text chunking library built on a **139 KB Rust core** with native bindings for **Python**, **JS/TS (Node.js)**, a **CLI**, an **HTTP server**, and **Docker** — so every language produces the exact same chunks.
 
@@ -65,7 +82,7 @@ Chonkie is a small, fast, correct text chunking library built on a **139 KB Rust
   </Card>
 </CardGroup>
 
-## Why Chonkie 2.0?
+## Why Chonkie?
 
 - **One Rust core, everywhere:** Python (`PyO3` / `maturin`), JS/TS (`napi-rs`), CLI, and HTTP server all wrap the same Rust core — zero reimplemented chunking logic.
 - **Four focused chunkers:** `TokenChunker`, `SentenceChunker`, `RecursiveChunker`, and `CodeChunker`. No bloat, no 30+ integration dependencies.
